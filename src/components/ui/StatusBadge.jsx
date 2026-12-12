@@ -72,7 +72,7 @@ export default function StatusBadge({
 
   const sizes = {
     sm: "px-2 py-1 text-xs",
-    md: "px-2.5 py-1.5 text-xs",
+    md: "px-2.5 py-1.5 text-sm",
   };
 
   return (

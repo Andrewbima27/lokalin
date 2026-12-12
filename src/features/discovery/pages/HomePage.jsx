@@ -1,3 +1,4 @@
+import { useLayoutEffect, useRef } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import {
   ArrowRight, Grid2X2, MapPin, Utensils, Shirt, ShoppingBag,
@@ -6,6 +7,7 @@ import {
 import { useApp } from "../../../context/useApp";
 import ProductCard from "../../../components/cards/ProductCard";
 import StoreCard from "../../../components/cards/StoreCard";
+import Guide from "../../../components/navigation/Guide";
 
 const icons = {
   Semua: Grid2X2, Makanan: Utensils, Pakaian: Shirt, Aksesori: ShoppingBag,
@@ -23,8 +25,11 @@ function Hero() {
       <div className="hero-copy">
         <p className="flex items-center gap-1.5 text-sm font-bold"><MapPin size={17} />Bekasi, Jawa Barat</p>
         <h1>Dari tangan lokal,<br/><em>untukmu.</em></h1>
-        <p className="hero-description">Temukan kuliner, busana, dan kerajinan dari pelaku usaha di sekitarmu.</p>
-        <Link to="/jelajahi" className="action">Jelajahi produk <ArrowRight size={18}/></Link>
+        <p className="hero-description">Pilih produk dari UMKM Bekasi, pesan di sini, lalu ambil langsung di toko.</p>
+        <div className="hero-actions">
+          <Link to="/jelajahi" className="action">Jelajahi produk <ArrowRight size={18}/></Link>
+          <Guide/>
+        </div>
       </div>
     </section>
   );
@@ -54,6 +59,15 @@ export default function HomePage({ explore = false }) {
   const categories = [...new Set(products.map(p => p.category).filter(Boolean))];
   const filtering = search || category;
   const Title = explore ? "h1" : "h2";
+  const filters = useRef(null);
+  useLayoutEffect(() => {
+    const row = filters.current;
+    const active = row.querySelector('[aria-pressed="true"]');
+    if (active && row.scrollWidth > row.clientWidth) {
+      row.scrollLeft += active.getBoundingClientRect().left - row.getBoundingClientRect().left -
+        (row.clientWidth - active.offsetWidth) / 2;
+    }
+  }, [category, explore]);
 
   function filter(value) {
     const next = new URLSearchParams(params);
@@ -68,10 +82,13 @@ export default function HomePage({ explore = false }) {
       <section className={explore ? "catalog" : "catalog home-catalog"}>
         <div className="row">
           <Title className="section-title">{search ? "Hasil pencarian" : explore ? "Jelajahi produk" : "Produk pilihan"}</Title>
+          {explore && !search && !category && <Guide/>}
+          {explore && !search && category && <button className="textlink min-h-11 text-sm" onClick={()=>filter("")}>Semua kategori <X size={16}/></button>}
           {!explore && <Link className="textlink min-h-11 text-sm" to={"/jelajahi?"+params}>Lihat semua <ArrowRight size={17}/></Link>}
           {search && <button onClick={() => setParams({})} className="textlink text-sm">Hapus pencarian <X size={16}/></button>}
         </div>
-        <div className="categories" role="group" aria-label="Kategori produk">
+        {explore && !search && <p className="mt-2">Pilih produk untuk melihat detailnya. Pesanan diambil langsung di toko.</p>}
+        <div ref={filters} className="categories" role="group" aria-label="Kategori produk">
           {["", ...categories].map(c => {
             const Icon = Object.hasOwn(icons, c || "Semua") ? icons[c || "Semua"] : Shapes;
             return <button key={c} aria-pressed={category === c} onClick={() => filter(c)}>

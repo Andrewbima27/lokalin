@@ -1,10 +1,12 @@
 import { useState } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
-import { Wallet, Package, ClipboardList, Store, ArrowRight, ShoppingBag, Receipt, Plus } from "lucide-react";
+import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { Wallet, Package, ClipboardList, Store, ArrowRight, ShoppingBag, Receipt, Plus, CheckCircle, ArrowLeft } from "lucide-react";
 import { useApp } from "../context/useApp";
 import { formatCurrency as money } from "../utils/currency";
 import StatusBadge from "../components/ui/StatusBadge";
 import StatisticCard from "../components/cards/StatisticCard";
+import Dialog from "../components/ui/Dialog";
+import Guide from "../components/navigation/Guide";
 
 const titles = {
   dashboard:"Ringkasan usaha", pesanan:"Pesanan masuk", produk:"Produk dan stok",
@@ -22,13 +24,23 @@ function Editor({shop,product}){
       price:Number(values.price),stock:Number(values.stock)});
     navigate("/seller/produk");
   }
-  return <form className="panel max-w-xl space-y-4" onSubmit={submit}>
+  return <form className="panel max-w-xl space-y-4" onSubmit={submit}
+    onInput={e=>e.target.setCustomValidity("")}
+    onInvalid={e=>{
+      const field=e.target;
+      field.setCustomValidity(field.type==="number"
+        ? "Masukkan angka bulat dari "+field.min+" sampai 999999999 tanpa titik atau koma."
+        : "Isi bagian ini sebelum menyimpan produk.");
+    }}>
     {Object.entries({name:"Nama produk",category:"Kategori",price:"Harga satuan (Rp)",stock:"Stok",description:"Deskripsi"}).map(([name,label])=>{
       const numeric=["price","stock"].includes(name);
       return <label key={name} className="block font-bold">{label}
-        <input name={name} className="field mt-2 font-normal" type={numeric?"number":"text"}
+        <input name={name} className="field mt-2 font-normal" type={numeric?"number":"text"} inputMode={numeric?"numeric":undefined}
           min={name==="price"?1:0} max={numeric?999999999:undefined} maxLength={name==="description"?240:60}
-          pattern={numeric?undefined:".*\\S.*"} required defaultValue={product?.[name] || (name==="category"?shop.categories[0]:"")}/>
+          pattern={numeric?undefined:".*\\S.*"} required defaultValue={product?.[name] ?? (name==="category"?shop.categories[0]:"")}/>
+        {numeric && <span className="mt-1 block text-sm font-normal text-muted">
+          {name==="price"?"Contoh, tulis 18000 untuk Rp 18.000.":"Isi 0 jika produk habis. Pembeli tetap bisa melihat produknya."}
+        </span>}
       </label>;
     })}
     <div className="row"><Link className="textlink" to="/seller/produk">Batal</Link>
@@ -38,35 +50,55 @@ function Editor({shop,product}){
 
 function Register({products,shop}){
   const {record,transactions}=useApp();
-  const [counts,setCounts]=useState({});
-  const [receipt,setReceipt]=useState("");
-  const [method,setMethod]=useState("Tunai");
+  const [drafts,setDrafts]=useState({});
+  const draft=drafts[shop.id] || {};
+  const {counts={},method="Tunai",receipt}=draft;
+  const updateDraft=changes=>setDrafts({...drafts,[shop.id]:{...draft,...changes}});
+  const setQuantity=(id,value)=>updateDraft({counts:{...counts,[id]:value}});
+  const [review,setReview]=useState(false);
   const items=products.filter(p=>counts[p.id]>0);
   const total=items.reduce((sum,p)=>sum+p.price*counts[p.id],0);
-  const sale=transactions.find(t=>t.id===receipt);
+  const sale=transactions.find(t=>t.id===receipt && t.storeId===shop.id);
   if(sale) return <section className="panel space-y-4">
-    <h2 className="section-title">Transaksi tercatat</h2>
-    <p>{shop.name} · {sale.method} · {money(sale.total)}</p>
-    <div className="row"><button className="action" onClick={()=>setReceipt("")}>Transaksi baru</button>
+    <h2 className="section-title flex items-center gap-2 text-primary"><CheckCircle/>Transaksi tercatat</h2>
+    <p>{shop.name} · #{sale.id.slice(0,6)} · {sale.method}</p>
+    <SaleItems sale={sale}/>
+    <p>Stok dan laporan penjualan sudah diperbarui.</p>
+    <div className="row"><button className="action" onClick={()=>updateDraft({receipt:null})}>Transaksi baru</button>
       <Link className="textlink" to="/seller/transaksi">Lihat riwayat</Link></div>
   </section>;
   function handlePayment(){
     const id=crypto.randomUUID();
     record({id,storeId:shop.id,method,channel:"Kasir",
       items:items.map(p=>({productId:p.id,quantity:counts[p.id]}))});
-    setReceipt(id);
-    setCounts({});
+    updateDraft({receipt:id,counts:{},method:"Tunai"});
+    setReview(false);
   }
+  const summary=<>
+    {items.map(p=><div className="row" key={p.id}><span>{counts[p.id]} × {p.name}</span><span>{money(counts[p.id]*p.price)}</span></div>)}
+    <div className="row border-t border-line pt-3" aria-live="polite">Total<strong className="text-xl">{money(total)}</strong></div>
+  </>;
   return <div className="grid items-start gap-5 md:grid-cols-[1.6fr_1fr]">
+    {review && <Dialog title="Pembayaran sudah diterima?" onDismiss={()=>setReview(false)}>
+      <div className="space-y-4">
+        <p>{shop.name} · {method}</p>
+        {summary}
+        <p className="demo-note">Setelah dicatat, stok langsung berkurang dan penjualan masuk ke laporan demo.</p>
+        <div className="row">
+          <button className="action quiet" onClick={()=>setReview(false)}>Kembali</button>
+          <button className="action" onClick={handlePayment}>Ya, catat transaksi</button>
+        </div>
+      </div>
+    </Dialog>}
     <div className="panel divide-y divide-line">
       {products.map(p=>{
         const qty=counts[p.id]||0;
         return <div key={p.id} className="row py-4">
           <ProductSummary product={p}/>
-          <div className="flex items-center gap-3">
-            <button aria-label={"Kurangi "+p.name} className="action quiet" disabled={!qty} onClick={()=>setCounts({...counts,[p.id]:qty-1})}>−</button>
-            {qty}
-            <button aria-label={"Tambah "+p.name} className="action quiet" disabled={qty>=p.stock || p.isAvailable===false} onClick={()=>setCounts({...counts,[p.id]:qty+1})}>+</button>
+          <div className="quantity ml-auto">
+            <button aria-label={"Kurangi "+p.name} disabled={!qty} onClick={()=>setQuantity(p.id,qty-1)}>−</button>
+            <output>{qty}</output>
+            <button aria-label={"Tambah "+p.name} disabled={qty>=p.stock || p.isAvailable===false} onClick={()=>setQuantity(p.id,qty+1)}>+</button>
           </div>
         </div>;
       })}
@@ -74,12 +106,11 @@ function Register({products,shop}){
     <div className="panel space-y-4">
       <h2 className="section-title">Ringkasan kasir</h2>
       {!items.length && <p>Pilih produk dengan tombol +.</p>}
-      {items.map(p=><p key={p.id}>{counts[p.id]} × {p.name}</p>)}
-      <strong className="block text-2xl">{money(total)}</strong>
-      <label className="block">Metode pembayaran<select className="field mt-2" value={method} onChange={e=>setMethod(e.target.value)}>
+      {summary}
+      <label className="block">Metode pembayaran<select className="field mt-2" value={method} onChange={e=>updateDraft({method:e.target.value})}>
         <option>Tunai</option><option>QRIS simulasi</option>
       </select></label>
-      <button className="action w-full" disabled={!items.length} onClick={handlePayment}>Catat pembayaran demo</button>
+      <button className="action w-full" disabled={!items.length} onClick={()=>setReview(true)}>Periksa transaksi</button>
     </div>
   </div>;
 }
@@ -96,7 +127,7 @@ function ProductSummary({product}) {
   );
 }
 
-function Overview({sales, pending, low, catalog}) {
+function Overview({sales, pending, low, catalog, shop}) {
   return (
     <div className="grid items-start gap-5 lg:grid-cols-[1.25fr_1fr]">
       <section className="panel">
@@ -107,13 +138,14 @@ function Overview({sales, pending, low, catalog}) {
         {pending.length === 0 && <div className="py-10 text-center">
           <ShoppingBag size={32} className="mx-auto mb-3 text-primary" />
           <p>Belum ada pesanan yang perlu diproses.</p>
+          <Link className="textlink mt-2 min-h-11" to={"/toko/"+shop.id}>Lihat toko sebagai pembeli <ArrowRight size={16}/></Link>
         </div>}
         {pending.slice(0,3).map(order => (
-          <Link className="row mt-4 border-t border-line pt-4 hover:text-primary" key={order.id} to="/seller/pesanan">
+          <Link className="row mt-4 border-t border-line pt-4 hover:text-primary" key={order.id} to={"/seller/pesanan?order="+order.id}>
             <span><strong>{order.items[0].name}</strong>{order.items.length > 1 && " dan lainnya"}
               <span className="mt-1 block text-sm text-muted">#{order.id.slice(0,6)} · {money(order.total)}</span>
             </span>
-            <StatusBadge status={order.status}/>
+            <span className="flex items-center gap-3"><StatusBadge status={order.status}/><ArrowRight size={17}/></span>
           </Link>
         ))}
         <h2 className="section-title mt-6">Transaksi terbaru</h2>
@@ -142,26 +174,69 @@ function Overview({sales, pending, low, catalog}) {
   );
 }
 
-function History({list,orders=false}){
+function SaleItems({sale}){
+  return <>
+    {sale.items.map(i=><div key={i.productId} className="row"><span>{i.quantity} × {i.name}</span>{money(i.quantity*i.price)}</div>)}
+    <div className="row border-t border-line pt-3">Total<strong className="text-lg">{money(sale.total)}</strong></div>
+  </>;
+}
+
+const nextAction={
+  pending:["Pembeli sudah membayar. Terima pesanan untuk mulai menyiapkan barang.", "Terima pesanan"],
+  processing:["Setelah semua barang siap, beri tahu pembeli agar bisa datang ke toko.", "Tandai siap diambil"],
+  ready:["Cocokkan nomor pesanan dengan yang ditunjukkan pembeli sebelum menyerahkan barang.", "Selesaikan pesanan"],
+  completed:["Barang sudah diserahkan. Penjualan ini sudah masuk laporan."]
+};
+
+function OrderActions({order}){
+  const [confirming,setConfirming]=useState(false);
   const {advance}=useApp();
-  const next={pending:"Proses pesanan",processing:"Siap diambil",ready:"Selesaikan pesanan"};
-  if(!list.length) return <p className="panel">{orders?"Belum ada pesanan dari marketplace.":"Belum ada transaksi untuk toko ini."}</p>;
-  return <div className="space-y-4">{list.map(t=>
-    <article className="panel space-y-3" key={t.id}>
-      <div className="row"><strong>#{t.id.slice(0,6)} · {t.channel}</strong>
-        {orders && <StatusBadge status={t.status}/>}</div>
-      <p className="text-sm text-muted">{new Date(t.createdAt).toLocaleString("id-ID",{timeZone:"Asia/Jakarta"})} WIB · {t.method}</p>
-      {t.items.map(i=><div key={i.productId} className="row"><span>{i.quantity} × {i.name}</span>{money(i.quantity*i.price)}</div>)}
-      <div className="row border-t border-line pt-3"><strong>Total {money(t.total)}</strong>
-        {orders && next[t.status] && <button className="action" onClick={()=>advance(t)}>{next[t.status]}</button>}
-        {orders && <Link className="textlink" to={"/pesanan/"+t.id}>Lihat sebagai pembeli</Link>}
+  const [hint,action]=nextAction[order.status] || [];
+  return <>
+    <p className="demo-note" role="status">{hint}</p>
+    <div className="row">
+      <Link className="textlink min-h-11" to={"/pesanan/"+order.id}>Lihat sebagai pembeli</Link>
+      {action && <button className="action" onClick={()=>order.status==="ready" ? setConfirming(true) : advance(order)}>{action}</button>}
+    </div>
+    {confirming && <Dialog title="Barang sudah diserahkan?" onDismiss={()=>setConfirming(false)}>
+      <p className="mb-4">Pesanan #{order.id.slice(0,6)}</p>
+      <SaleItems sale={order}/>
+      <div className="row mt-6">
+        <button className="action quiet" onClick={()=>setConfirming(false)}>Belum</button>
+        <button className="action" onClick={()=>{setConfirming(false);advance(order);}}>Ya, sudah diserahkan</button>
       </div>
-    </article>)}</div>;
+    </Dialog>}
+  </>;
+}
+
+function History({list,orders=false}){
+  const {activeStoreId}=useApp();
+  const [params]=useSearchParams();
+  const selected=orders && params.get("order");
+  const visible=selected ? list.filter(t=>t.id===selected) : list;
+  return <div className="space-y-4">
+    {selected && <Link className="textlink min-h-11" to="/seller/pesanan"><ArrowLeft size={17}/>Semua pesanan</Link>}
+    {!visible.length && <section className="panel py-12 text-center">
+      <p>{selected?"Pesanan ini tidak ditemukan di toko aktif.":orders?"Belum ada pesanan dari pembeli.":"Belum ada transaksi untuk toko ini."}</p>
+      <Link className="textlink mt-3 min-h-11" to={orders?"/toko/"+activeStoreId:"/seller/kasir"}>
+        {orders?"Lihat toko sebagai pembeli":"Buka kasir"}<ArrowRight size={17}/>
+      </Link>
+    </section>}
+    {visible.map(t=>
+      <article className="panel space-y-4" key={t.id}>
+        <div className="row"><strong>#{t.id.slice(0,6)} · {t.channel}</strong>
+          {orders && <StatusBadge status={t.status}/>}</div>
+        <p className="text-sm text-muted">{new Date(t.createdAt).toLocaleString("id-ID",{timeZone:"Asia/Jakarta",dateStyle:"medium",timeStyle:"short"})} WIB · {t.method}</p>
+        <SaleItems sale={t}/>
+        {orders && <OrderActions order={t}/>}
+      </article>)}
+  </div>;
 }
 
 export default function Seller({page}){
   const {stores,activeStoreId,setActiveStore,products,transactions,orders}=useApp();
   const {id}=useParams();
+  const navigate=useNavigate();
   const shop=stores.find(s=>s.id===activeStoreId);
   const own=item=>item.storeId===activeStoreId;
   const catalog=products.filter(own);
@@ -175,18 +250,37 @@ export default function Seller({page}){
   const period=dashboard?sales.filter(t=>day(t.createdAt)===today):sales;
   const sum=list=>list.reduce((amount,t)=>amount+t.total,0);
   const product=catalog.find(p=>p.id===id);
+  const hints={
+    kasir:"Untuk pembelian langsung di toko. Pesanan online sudah tercatat otomatis.",
+    pesanan:"Proses pesanan yang sudah dibayar. Stok berkurang saat pembayaran berhasil.",
+    produk:"Perbarui harga dan jumlah barang yang bisa dipesan pembeli.",
+    transaksi:"Riwayat pembayaran dari pesanan online dan kasir, mulai dari yang terbaru."
+  };
   return <div className="space-y-6">
-    <div className="row">
-      <div>
-        <label className="mb-3 flex max-w-full items-center gap-2 text-sm font-bold text-primary"><Store size={17}/>
-        <select aria-label="Toko demo aktif" className="cursor-pointer py-1 pr-2" value={activeStoreId} onChange={e=>setActiveStore(e.target.value)}>
-          {stores.map(s=><option key={s.id} value={s.id}>{s.name}</option>)}
-        </select>
-        </label>
+    <div className="space-y-3">
+      {page.startsWith("produk/") ?
+        <Link className="textlink min-h-11" to="/seller/produk"><ArrowLeft size={17}/>Produk {shop.name}</Link> :
+        <label className="shop-switch">
+          <Store size={18}/>Toko aktif
+          <select aria-label="Toko aktif" value={activeStoreId} onChange={e=>{
+            setActiveStore(e.target.value);
+            if(page==="pesanan") navigate("/seller/pesanan",{replace:true});
+          }}>
+            {stores.map(s=>{
+              const waiting=orders.filter(o=>o.storeId===s.id && o.status==="pending").length;
+              return <option key={s.id} value={s.id}>{s.name}{waiting?" ("+waiting+" baru)":""}</option>;
+            })}
+          </select>
+        </label>}
+      <div className="row">
         <h1 className="page-title">{titles[page]}</h1>
+        {dashboard && <div className="row">
+          <Guide seller/>
+          <Link className="action" to="/seller/kasir"><ShoppingBag size={18}/>Buka kasir</Link>
+        </div>}
+        {page==="produk" && <Link className="action" to="/seller/produk/tambah"><Plus size={18}/>Tambah produk</Link>}
       </div>
-      {dashboard && <Link className="action" to="/seller/kasir"><ShoppingBag size={18}/>Buka kasir</Link>}
-      {page==="produk" && <Link className="action" to="/seller/produk/tambah"><Plus size={18}/>Tambah produk</Link>}
+      {hints[page] && <p>{hints[page]}</p>}
     </div>
     {(dashboard || page==="laporan") && <>
       <div className="sales-summary">
@@ -200,7 +294,7 @@ export default function Seller({page}){
         <StatisticCard icon={Package} label="Produk terjual" value={period.flatMap(t=>t.items).reduce((n,i)=>n+i.quantity,0)}/>
         </div>
       </div>
-      {dashboard ? <Overview sales={sales} pending={pending} low={low} catalog={catalog}/> : <section className="panel space-y-5">
+      {dashboard ? <Overview sales={sales} pending={pending} low={low} catalog={catalog} shop={shop}/> : <section className="panel space-y-5">
         <h2 className="section-title">Penjualan per kanal</h2>
         {["Marketplace","Kasir"].map(channel=>{
           const list=sales.filter(t=>t.channel===channel);
@@ -219,8 +313,8 @@ export default function Seller({page}){
     </>}
     {page.startsWith("produk/") && (id && !product ? <Link className="textlink" to="/seller/produk">Kembali ke produk toko ini</Link> :
       <Editor key={activeStoreId+id} shop={shop} product={product}/>)}
-    {page==="pesanan" && <History list={queue} orders/>}
+    {page==="pesanan" && <History list={[...pending,...queue.filter(o=>o.status==="completed")]} orders/>}
     {page==="transaksi" && <History list={sales}/>}
-    {page==="kasir" && <Register key={activeStoreId} products={catalog} shop={shop}/>}
+    {page==="kasir" && <Register products={catalog} shop={shop}/>}
   </div>;
 }

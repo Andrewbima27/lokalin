@@ -1,8 +1,8 @@
 import { Link } from "react-router-dom";
 
-export default function Brand({ onClick }) {
+export default function Brand({ seller = false }) {
   return (
-    <Link to="/" onClick={onClick} className="brand" aria-label="Lokalin, beranda">
+    <Link to={seller ? "/seller/dashboard" : "/"} className="brand" aria-label={seller ? "Lokalin, ringkasan usaha" : "Lokalin, beranda"}>
       <img src="/favicon.svg" width="34" height="34" alt="" />
       lokalin
     </Link>

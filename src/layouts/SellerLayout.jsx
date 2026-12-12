@@ -1,13 +1,15 @@
 import { Outlet } from "react-router-dom";
 import SellerTopbar from "../components/navigation/SellerTopbar";
+import { Footer } from "../components/navigation/SiteNavigation";
 
 export default function SellerLayout() {
   return (
-    <div className="min-h-screen bg-cream">
+    <div className="app-frame bg-cream">
       <SellerTopbar />
-      <main className="shell business py-7 md:py-10">
+      <main tabIndex={-1} id="utama" className="shell business py-7 md:py-10">
         <Outlet />
       </main>
+      <Footer seller/>
     </div>
   );
 }

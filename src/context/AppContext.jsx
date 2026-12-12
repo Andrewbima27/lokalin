@@ -191,7 +191,7 @@ export function AppProvider({ children }) {
   const [notice, setNotice] = useState(null);
   useEffect(() => {
     if (!notice) return;
-    const timer = setTimeout(() => setNotice(null), 3200);
+    const timer = setTimeout(() => setNotice(null), 2700);
     return () => clearTimeout(timer);
   }, [notice]);
   const [state, dispatch] = useReducer(
@@ -282,14 +282,14 @@ export function AppProvider({ children }) {
   }, [state.stores, state.products]);
 
   // ACTIONS
-  function addToCart(productId, quantity = 1) {
+  function addToCart(productId, quantity = 1, {notify=true} = {}) {
     const item = state.products.find(p => p.id === productId);
     const count = state.cart.find(p => p.productId === productId)?.quantity || 0;
     if (!item || count + quantity > item.stock || item.isAvailable === false) {
       setNotice({ text: "Jumlah sudah mencapai batas stok." });
       return;
     }
-    setNotice({ text: item.name + " ditambahkan ke keranjang." });
+    if (notify) setNotice({ text: quantity + " × " + item.name + " masuk keranjang." });
     dispatch({
       type: "ADD_TO_CART",
       payload: { productId, quantity },
@@ -328,7 +328,10 @@ export function AppProvider({ children }) {
     ...state,
     record: payload => dispatch({type: "SALE", payload: {...payload, createdAt: Date.now()}}),
     advance: order => dispatch({type: "ADVANCE", id: order.id, from: order.status}),
-    saveProduct: payload => dispatch({type: "SAVE_PRODUCT", payload}),
+    saveProduct: payload => {
+      dispatch({type: "SAVE_PRODUCT", payload});
+      setNotice({text: payload.name+" berhasil disimpan."});
+    },
 
     cartItems,
     cartGroups,
@@ -346,7 +349,7 @@ export function AppProvider({ children }) {
   return (
     <AppContext.Provider value={value}>
       {children}
-      <div role="status" aria-live="polite" className="fixed bottom-5 inset-x-4 z-50 pointer-events-none text-center">
+      <div role="status" aria-live="polite" className="toast fixed bottom-5 inset-x-4 z-50 pointer-events-none text-center">
         {notice && <span className="inline-block bg-primary text-white rounded-xl px-5 py-3">{notice.text}</span>}
       </div>
     </AppContext.Provider>

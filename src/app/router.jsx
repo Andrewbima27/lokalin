@@ -7,8 +7,15 @@ import { Details, Basket, Payment, Orders } from "../features/Buyer";
 import Seller from "../features/Seller";
 
 function ScrollReset() {
-  const {pathname}=useLocation();
-  useEffect(()=>{window.scrollTo(0,0);},[pathname]);
+  const {pathname, search}=useLocation();
+  const keyword = new URLSearchParams(search).get("q");
+  useEffect(()=>{
+    const main = document.querySelector("main");
+    const heading = main?.querySelector("h1")?.innerText;
+    document.title = heading ? heading.replaceAll("\n", " ") + " | Lokalin" : "Lokalin";
+    main?.focus({ preventScroll: true });
+    window.scrollTo(0,0);
+  },[pathname,keyword]);
   return null;
 }
 
