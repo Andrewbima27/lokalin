@@ -1,0 +1,47 @@
+@import "tailwindcss";
+
+/* LOKALIN TYPOGRAPHY TOKENS */
+@theme {
+  --font-heading: "Lora", Georgia, serif;
+  --font-body: "Lato", Arial, sans-serif;
+}
+
+/* GLOBAL TYPOGRAPHY */
+@layer base {
+  html {
+    font-family: var(--font-body);
+  }
+
+  body {
+    margin: 0;
+    font-family: var(--font-body);
+    font-weight: 400;
+    color: #202A24;
+    background-color: #F7F5EF;
+  }
+
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-heading);
+    font-weight: 600;
+  }
+
+  h4,
+  h5,
+  h6 {
+    font-family: var(--font-body);
+    font-weight: 600;
+  }
+
+  button {
+    font-family: var(--font-body);
+    font-weight: 600;
+  }
+
+  input,
+  textarea,
+  select {
+    font-family: var(--font-body);
+  }
+}
