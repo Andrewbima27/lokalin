@@ -898,7 +898,7 @@ digital ecosystem for local MSMEs.
 
 ### Product Decisions
 - Seller navigation: Topbar.
-- Visual direction: Friendly & Playful.
+- Visual direction: modern minimalist. Use warm product photography, generous whitespace, and restrained green accents to keep the marketplace welcoming. Prioritize clear numbers and task labels in seller workflows.
 - Target market: Multi-category MSMEs.
 - Primary platform: Responsive Web.
 - Design must remain professional, accessible, and clean.
@@ -916,7 +916,7 @@ digital ecosystem for local MSMEs.
 ### Typography
 - The previous pair, Plus Jakarta Sans for headings and Inter for body text, is deprecated for new UI work. Do not extend its use to new screens or components.
 - Do not select Inter, Plus Jakarta Sans, Geist, or Space Grotesk as an automatic default. They are not universally banned, but LOKALIN requires a brand-based reason and explicit owner approval before using them.
-- Do not replace the old pair with another fashionable font merely to appear different. Typeface selection must fit LOKALIN's Friendly & Playful direction, multi-category UMKM audience, Indonesian interface copy, and dense seller workflows.
+- Typeface selection must fit LOKALIN's modern minimalist direction, multi-category UMKM audience, Indonesian interface copy, and dense seller workflows.
 - Approved on 12 December 2026. Use locally hosted Lora for display and page headings and Lato for body text, interface controls, prices, tables and dense dashboard content. Lora adds warmth while Lato keeps operational information readable.
 - Keep font families centralized in the global design tokens. Avoid per-component font imports and inconsistent local overrides.
 - Heading weights: 600-700 where supported by the selected family.

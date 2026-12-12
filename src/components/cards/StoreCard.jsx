@@ -1,23 +1,19 @@
 import { Link } from "react-router-dom";
 import { ChevronRight, Store } from "lucide-react";
-import StatusBadge from "../ui/StatusBadge";
 
-export default function StoreCard({ store, className = "" }) {
+export default function StoreCard({ store }) {
   if (!store) return null;
   return (
-    <article className={className}>
-      <Link to={store.id ? "/toko/" + encodeURIComponent(store.id) : "/jelajahi"}
-        className="flex h-full items-center gap-3 rounded-2xl border border-line bg-white p-3 hover:border-primary">
+    <article>
+      <Link to={"/toko/" + encodeURIComponent(store.id)} className="store-link">
         {store.image
-          ? <img src={store.image} width="80" height="88" loading="lazy" alt="" className="h-22 w-20 rounded-xl object-cover" />
+          ? <img src={store.image} width="68" height="68" loading="lazy" alt="" />
           : <Store aria-hidden="true" />}
         <div className="min-w-0 flex-1">
-          <h3 className="text-base font-bold">{store.name}</h3>
-          <p className="mt-1 text-sm text-muted">{store.location}</p>
-          <div className="mt-1 flex flex-wrap items-center text-xs">
-            {store.categories?.join(", ")} · {store.productCount} produk
-            {typeof store.isOpen === "boolean" && <StatusBadge size="sm" status={store.isOpen ? "open" : "closed"} />}
-          </div>
+          <h3 className="font-body text-lg font-bold">{store.name}</h3>
+          <p className="mt-1 text-sm text-muted">
+            {store.categories?.join(", ")} · {store.productCount} produk · {store.isOpen ? "Buka" : "Tutup"}
+          </p>
         </div>
         <ChevronRight size={18} className="text-primary" aria-hidden="true" />
       </Link>

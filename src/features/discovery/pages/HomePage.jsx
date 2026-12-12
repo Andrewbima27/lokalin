@@ -1,64 +1,109 @@
-import { useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { MapPin, ChevronRight } from "lucide-react";
+import {
+  ArrowRight, Grid2X2, MapPin, Utensils, Shirt, ShoppingBag,
+  Flower2, Shapes, Lamp, X, SearchX
+} from "lucide-react";
 import { useApp } from "../../../context/useApp";
-import SearchBar from "../../../components/ui/SearchBar";
 import ProductCard from "../../../components/cards/ProductCard";
 import StoreCard from "../../../components/cards/StoreCard";
 
+const icons = {
+  Semua: Grid2X2, Makanan: Utensils, Pakaian: Shirt, Aksesori: ShoppingBag,
+  Dekorasi: Lamp, Kerajinan: Flower2,
+};
+
+function Hero() {
+  return (
+    <section className="hero">
+      <picture className="contents">
+        <source media="(max-width:767px)" srcSet="/demo/hero-mobile.webp" />
+        <img src="/demo/hero.webp" width="2172" height="724" fetchPriority="high"
+          alt="Keramik, keripik pisang, kain batik, dan tas anyaman" />
+      </picture>
+      <div className="hero-copy">
+        <p className="flex items-center gap-1.5 text-sm font-bold"><MapPin size={17} />Bekasi, Jawa Barat</p>
+        <h1>Dari tangan lokal,<br/><em>untukmu.</em></h1>
+        <p className="hero-description">Temukan kuliner, busana, dan kerajinan dari pelaku usaha di sekitarmu.</p>
+        <Link to="/jelajahi" className="action">Jelajahi produk <ArrowRight size={18}/></Link>
+      </div>
+    </section>
+  );
+}
+
+const featured = ["product-001","product-004","product-005","product-003"];
+function rank(product) {
+  const index = featured.indexOf(product.id);
+  return index < 0 ? featured.length : index;
+}
+
 export default function HomePage({ explore = false }) {
-  const [params,setParams] = useSearchParams();
-  const search = params.get("q") || "";
-  const [category,setCategory] = useState("");
+  const [params, setParams] = useSearchParams();
+  const search = params.get("q")?.trim() || "";
+  const category = params.get("kategori") || "";
   const { products, storesWithProductCount: stores, addToCart } = useApp();
-  const keyword = search.trim().toLowerCase();
-  const matches = (...parts) => parts.join(" ").toLowerCase().includes(keyword);
-  const results = products.filter(p=>{
-    const store = stores.find(s=>s.id===p.storeId);
-    return (!category || p.category===category) &&
-      matches(p.name,p.category,store?.name,store?.categories,store?.location);
+  const shopsById = new Map(stores.map(s => [s.id, s]));
+  const matches = (...parts) => parts.join(" ").toLowerCase().includes(search.toLowerCase());
+  const results = products.filter(p => {
+    const store = shopsById.get(p.storeId);
+    return (!category || p.category === category) &&
+      matches(p.name, p.category, store?.name, store?.categories, store?.location);
   });
-  const shops = stores.filter(s=>matches(s.name,s.description,s.categories,s.location) &&
-    (!category || results.some(p=>p.storeId===s.id)));
-  const filtering = keyword || category;
-  const bar = <SearchBar value={search} label="Cari produk atau toko" placeholder="Misalnya, sambal"
-    onChange={q=>setParams(q?{q}:{},{replace:true})}
-    onSubmit={()=>document.getElementById("results").focus()} />;
-  return <div className="space-y-7 sm:space-y-10">
-    {explore ? <div className="space-y-5">
-      <h1 className="page-title">Jelajahi UMKM</h1>
-      <div className="max-w-xl">{bar}</div>
-    </div> :
-    <section className="grid overflow-hidden rounded-3xl bg-soft md:grid-cols-[1.15fr_1fr]">
-      <div className="self-center p-5 sm:p-8 lg:p-10">
-        <p className="flex items-center gap-2 text-sm font-bold text-primary"><MapPin size={17}/>Bekasi, Jawa Barat</p>
-        <h1 className="mt-3 text-[27px] leading-tight font-bold text-ink sm:text-3xl lg:text-[39px] xl:text-[44px]">Temukan produk lokal<br/><span className="text-primary">dari usaha sekitar.</span></h1>
-        <div className="mt-5">{bar}</div>
-      </div>
-      <img className="h-36 w-full object-cover object-[50%_60%] md:h-full md:max-h-96" src="/demo/hero.webp"
-        width="1536" height="1024" fetchPriority="high" alt="Keripik pisang, sambal, tas kanvas, dan keramik lokal"/>
-    </section>}
-    <div id="results" tabIndex={-1} className="space-y-8 outline-none">
-      <div className="row mb-4">
-        <h2 className="section-title">{filtering ? "Hasil pencarian" : explore ? "Semua produk" : "Produk pilihan"}</h2>
-        {!explore && <Link className="textlink min-h-11 text-sm" to={"/jelajahi?"+params}>Lihat semua <ChevronRight size={16}/></Link>}
-      </div>
-      {explore && <div className="flex flex-wrap gap-2">
-        {["",...new Set(products.map(p=>p.category))].map(c=><button key={c} aria-pressed={category===c}
-          className={category===c?"action":"action quiet"} onClick={()=>setCategory(c)}>{c || "Semua"}</button>)}
-      </div>}
-      <p role="status" className={filtering?"text-sm mb-2":"sr-only mb-0"}>{filtering &&
-        (results.length+shops.length ? [results.length && results.length+" produk",shops.length && shops.length+" toko"].filter(Boolean).join(" dan ")+" ditemukan." : "Belum ada hasil. Coba nama produk atau toko lain.")}</p>
-      {filtering && <button className="textlink" onClick={()=>{setCategory("");setParams({});}}>Hapus filter</button>}
-      {!!results.length && <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4">
-        {results.slice(0,explore || filtering ? results.length : 8).map(p=>
-          <ProductCard key={p.id} product={{...p,storeName:stores.find(s=>s.id===p.storeId)?.name}}
-            onAddToCart={()=>addToCart(p.id)}/>)}
-      </div>}
-      {!!shops.length && <section>
-        <h2 className="section-title mb-4">{filtering?"Toko yang sesuai":"Kenali usaha di Bekasi"}</h2>
-        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">{shops.map(s=><StoreCard key={s.id} store={s}/>)}</div>
+  if (!explore) results.sort((a,b) => rank(a)-rank(b));
+  const shops = stores.filter(s => matches(s.name,s.description,s.categories,s.location) &&
+    (!category || results.some(p => p.storeId === s.id)));
+  const categories = [...new Set(products.map(p => p.category).filter(Boolean))];
+  const filtering = search || category;
+  const Title = explore ? "h1" : "h2";
+
+  function filter(value) {
+    const next = new URLSearchParams(params);
+    if (value) next.set("kategori",value);
+    else next.delete("kategori");
+    setParams(next, {replace:true});
+  }
+
+  return (
+    <>
+      {!explore && <Hero/>}
+      <section className={explore ? "catalog" : "catalog home-catalog"}>
+        <div className="row">
+          <Title className="section-title">{search ? "Hasil pencarian" : explore ? "Jelajahi produk" : "Produk pilihan"}</Title>
+          {!explore && <Link className="textlink min-h-11 text-sm" to={"/jelajahi?"+params}>Lihat semua <ArrowRight size={17}/></Link>}
+          {search && <button onClick={() => setParams({})} className="textlink text-sm">Hapus pencarian <X size={16}/></button>}
+        </div>
+        <div className="categories" role="group" aria-label="Kategori produk">
+          {["", ...categories].map(c => {
+            const Icon = Object.hasOwn(icons, c || "Semua") ? icons[c || "Semua"] : Shapes;
+            return <button key={c} aria-pressed={category === c} onClick={() => filter(c)}>
+              <Icon size={17} aria-hidden="true"/>{c || "Semua"}
+            </button>;
+          })}
+        </div>
+        <div role="status" className={search ? "mb-5" : "sr-only"}>
+          {filtering && (results.length + shops.length > 0
+            ? [results.length && results.length + " produk", shops.length && shops.length + " toko"].filter(Boolean).join(" dan ") +
+              (search ? " untuk “" + search + "”" : " ditemukan.")
+            : "Tidak ada hasil.")}
+        </div>
+        {!results.length && !shops.length && <div className="space-y-4 py-12 text-center">
+          <SearchX className="mx-auto text-primary" size={36}/>
+          <h2 className="section-title">Coba kata kunci lain</h2>
+          <button className="action" onClick={()=>setParams({})}>Tampilkan semua produk</button>
+        </div>}
+        {!!results.length && <div className="product-grid">
+          {results.slice(0, explore || filtering ? results.length : 4).map(p => {
+            const store = shopsById.get(p.storeId);
+            return <ProductCard key={p.id} product={{...p, storeName:store?.name}}
+              onAddToCart={store?.isOpen ? () => addToCart(p.id) : undefined}/>;
+          })}
+        </div>}
+      </section>
+      {!!shops.length && <section className="store-section">
+        <h2 className="section-title">{filtering ? "Toko yang sesuai" : "Kenali usaha di Bekasi"}</h2>
+        <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
+          {shops.map(s => <StoreCard key={s.id} store={s}/>)}
+        </div>
       </section>}
-    </div>
-  </div>;
+    </>
+  );
 }

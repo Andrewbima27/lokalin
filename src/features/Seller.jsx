@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { Wallet, Package, ClipboardList, Store } from "lucide-react";
+import { Wallet, Package, ClipboardList, Store, ArrowRight, ShoppingBag, Receipt, Plus } from "lucide-react";
 import { useApp } from "../context/useApp";
 import { formatCurrency as money } from "../utils/currency";
 import StatusBadge from "../components/ui/StatusBadge";
@@ -62,7 +62,7 @@ function Register({products,shop}){
       {products.map(p=>{
         const qty=counts[p.id]||0;
         return <div key={p.id} className="row py-4">
-          <div><strong>{p.name}</strong><p>{money(p.price)} · Stok {p.stock}</p></div>
+          <ProductSummary product={p}/>
           <div className="flex items-center gap-3">
             <button aria-label={"Kurangi "+p.name} className="action quiet" disabled={!qty} onClick={()=>setCounts({...counts,[p.id]:qty-1})}>−</button>
             {qty}
@@ -82,6 +82,64 @@ function Register({products,shop}){
       <button className="action w-full" disabled={!items.length} onClick={handlePayment}>Catat pembayaran demo</button>
     </div>
   </div>;
+}
+
+function ProductSummary({product}) {
+  return (
+    <div className="flex min-w-0 flex-1 items-center gap-4">
+      {product.image && <img src={product.image} alt="" className="size-16 rounded-xl object-cover" />}
+      <div>
+        <strong>{product.name}</strong>
+        <p className="mt-1 text-sm text-muted">{money(product.price)} · Stok {product.stock}</p>
+      </div>
+    </div>
+  );
+}
+
+function Overview({sales, pending, low, catalog}) {
+  return (
+    <div className="grid items-start gap-5 lg:grid-cols-[1.25fr_1fr]">
+      <section className="panel">
+        <div className="row">
+          <h2 className="section-title">Pesanan aktif</h2>
+          <Link to="/seller/pesanan" className="textlink text-sm">Lihat pesanan <ArrowRight size={16}/></Link>
+        </div>
+        {pending.length === 0 && <div className="py-10 text-center">
+          <ShoppingBag size={32} className="mx-auto mb-3 text-primary" />
+          <p>Belum ada pesanan yang perlu diproses.</p>
+        </div>}
+        {pending.slice(0,3).map(order => (
+          <Link className="row mt-4 border-t border-line pt-4 hover:text-primary" key={order.id} to="/seller/pesanan">
+            <span><strong>{order.items[0].name}</strong>{order.items.length > 1 && " dan lainnya"}
+              <span className="mt-1 block text-sm text-muted">#{order.id.slice(0,6)} · {money(order.total)}</span>
+            </span>
+            <StatusBadge status={order.status}/>
+          </Link>
+        ))}
+        <h2 className="section-title mt-6">Transaksi terbaru</h2>
+        {!sales.length && <p className="mt-4 text-muted">Penjualan di kasir dan marketplace akan muncul di sini.</p>}
+        {sales.slice(0,3).map(sale => (
+          <Link to="/seller/transaksi" key={sale.id} className="row mt-4 border-t border-line pt-4 hover:text-primary">
+            <span className="flex items-center gap-3"><Receipt size={20}/>{sale.channel} · #{sale.id.slice(0,6)}</span>
+            <strong>{money(sale.total)}</strong>
+          </Link>
+        ))}
+      </section>
+      <section className="panel">
+        <div className="row">
+          <h2 className="section-title">Stok produk</h2>
+          <Link to="/seller/produk" className="textlink text-sm">Kelola <ArrowRight size={16}/></Link>
+        </div>
+        <p className="mt-2 text-sm text-muted">{low.length ? low.length + " produk tersisa 5 atau kurang" : "Semua produk tersedia lebih dari 5 unit"}</p>
+        {[...catalog].sort((a,b)=>a.stock-b.stock).slice(0,4).map(product =>
+          <Link key={product.id} to={"/seller/produk/"+product.id+"/edit"} className="mt-5 flex items-center gap-4 hover:text-primary">
+            <ProductSummary product={product}/>
+            <ArrowRight size={17}/>
+          </Link>)}
+        <Link to="/seller/produk/tambah" className="action quiet mt-6 w-full"><Plus size={18}/>Tambah produk</Link>
+      </section>
+    </div>
+  );
 }
 
 function History({list,orders=false}){
@@ -119,31 +177,30 @@ export default function Seller({page}){
   const product=catalog.find(p=>p.id===id);
   return <div className="space-y-6">
     <div className="row">
-      <h1 className="page-title">{titles[page]}</h1>
-      <label className="flex max-w-full items-center gap-2 text-primary"><Store size={19}/>
-        <select aria-label="Toko demo aktif" className="field" value={activeStoreId} onChange={e=>setActiveStore(e.target.value)}>
+      <div>
+        <label className="mb-3 flex max-w-full items-center gap-2 text-sm font-bold text-primary"><Store size={17}/>
+        <select aria-label="Toko demo aktif" className="cursor-pointer py-1 pr-2" value={activeStoreId} onChange={e=>setActiveStore(e.target.value)}>
           {stores.map(s=><option key={s.id} value={s.id}>{s.name}</option>)}
         </select>
-      </label>
+        </label>
+        <h1 className="page-title">{titles[page]}</h1>
+      </div>
+      {dashboard && <Link className="action" to="/seller/kasir"><ShoppingBag size={18}/>Buka kasir</Link>}
+      {page==="produk" && <Link className="action" to="/seller/produk/tambah"><Plus size={18}/>Tambah produk</Link>}
     </div>
     {(dashboard || page==="laporan") && <>
-      <div className="row">
-        <h2 className="section-title">{dashboard?"Hari ini · "+today:"Seluruh transaksi demo"}</h2>
-        <Link className="action" to="/seller/kasir">Buka kasir</Link>
-      </div>
-      <div className="grid gap-4 sm:grid-cols-3">
+      <div className="sales-summary">
+        <div className="row mb-6 text-sm">
+          <p>{dashboard?"Hari ini · "+today+" WIB":"Seluruh transaksi demo"}</p>
+          {dashboard && <Link className="flex items-center gap-2 font-bold hover:underline" to="/seller/laporan">Lihat laporan <ArrowRight size={16}/></Link>}
+        </div>
+        <div className="sales-metrics">
         <StatisticCard icon={Wallet} label="Penjualan" value={money(sum(period))}/>
         <StatisticCard icon={ClipboardList} label="Transaksi" value={period.length}/>
         <StatisticCard icon={Package} label="Produk terjual" value={period.flatMap(t=>t.items).reduce((n,i)=>n+i.quantity,0)}/>
-      </div>
-      {dashboard ? <>
-        <div className="panel row"><div><h2 className="section-title">Perlu perhatian</h2>
-          <p className="mt-2">{pending.length} pesanan aktif · {low.length} produk dengan stok 5 atau kurang</p></div>
-          <div className="flex flex-wrap gap-3"><Link className="action quiet" to="/seller/produk">Cek stok</Link>
-            <Link className="action" to="/seller/pesanan">Lihat pesanan</Link></div>
         </div>
-        <h2 className="section-title">Transaksi terbaru</h2><History list={sales.slice(0,3)}/>
-      </> : <section className="panel space-y-5">
+      </div>
+      {dashboard ? <Overview sales={sales} pending={pending} low={low} catalog={catalog}/> : <section className="panel space-y-5">
         <h2 className="section-title">Penjualan per kanal</h2>
         {["Marketplace","Kasir"].map(channel=>{
           const list=sales.filter(t=>t.channel===channel);
@@ -153,10 +210,9 @@ export default function Seller({page}){
       </section>}
     </>}
     {page==="produk" && <>
-      <Link className="action" to="/seller/produk/tambah">Tambah produk</Link>
       <section className="panel divide-y divide-line">{catalog.map(p=>
         <div className="row py-4" key={p.id}>
-          <div><strong>{p.name}</strong><p>{money(p.price)} · Stok {p.stock}</p></div>
+          <ProductSummary product={p}/>
           <StatusBadge status={!p.stock?"out-of-stock":p.stock<=5?"low-stock":"available"}/>
           <Link className="action quiet" to={"/seller/produk/"+p.id+"/edit"}>Edit produk</Link>
         </div>)}</section>
