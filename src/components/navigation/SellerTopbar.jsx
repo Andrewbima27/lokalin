@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useApp } from "../../context/useApp";
 import { Link, NavLink } from "react-router-dom";
 
 import {
@@ -47,23 +48,28 @@ const navigation = [
 ];
 
 export default function SellerTopbar() {
+  const {stores,activeStoreId} = useApp();
+  const name = stores.find(s=>s.id===activeStoreId)?.name || "Toko";
   const [menuOpen, setMenuOpen] = useState(false);
 
   const linkStyle = ({ isActive }) =>
-    `flex items-center gap-2 whitespace-nowrap rounded-lg px-3 py-2 text-sm font-semibold transition ${
+    `flex min-h-11 items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold transition ${
       isActive
-        ? "bg-[#E8F4EB] text-[#246B4B]"
+                ? "bg-[#E8F4EB] text-[#246B4B]"
         : "text-[#68756D] hover:bg-[#F7F5EF] hover:text-[#246B4B]"
     }`;
 
   return (
-    <header className="sticky top-0 z-50 border-b border-[#E5EBE6] bg-white">
+    <header className="sticky top-0 z-50 border-b border-line bg-white" onKeyDown={e=>{
+      if(e.key==="Escape" && menuOpen){setMenuOpen(false); e.currentTarget.querySelector("button").focus();}
+    }}>
 
-      <div className="mx-auto flex min-h-20 max-w-[1200px] items-center justify-between gap-4 px-4 sm:px-6">
+      <div className="mx-auto flex min-h-18 max-w-[1200px] items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
 
         {/* BRAND */}
         <Link
-          to="/seller/dashboard"
+          to="/"
+          aria-label="Kembali ke marketplace LOKALIN"
           className="flex shrink-0 items-center gap-2"
         >
           <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#E8F4EB] text-[#246B4B]">
@@ -71,12 +77,12 @@ export default function SellerTopbar() {
           </div>
 
           <div>
-            <h1 className="text-lg font-extrabold text-[#246B4B]">
+            <p className="font-heading text-lg font-bold text-primary">
               LOKALIN
-            </h1>
+            </p>
 
-            <p className="text-[10px] text-[#68756D]">
-              Pusat Usaha
+            <p className="text-xs text-primary">
+              Ke marketplace
             </p>
           </div>
         </Link>
@@ -102,15 +108,15 @@ export default function SellerTopbar() {
         {/* STORE PROFILE */}
         <div className="hidden shrink-0 items-center gap-2 sm:flex">
           <div className="flex h-9 w-9 items-center justify-center rounded-full bg-[#F5B94C] text-sm font-bold text-[#202A24]">
-            UM
+            {name.slice(0,2).toUpperCase()}
           </div>
 
           <div className="hidden xl:block">
             <p className="text-xs font-bold text-[#202A24]">
-              UMKM Demo
+              {name}
             </p>
 
-            <p className="text-[10px] text-[#68756D]">
+            <p className="text-xs text-muted">
               Pemilik Usaha
             </p>
           </div>
@@ -122,7 +128,7 @@ export default function SellerTopbar() {
           onClick={() => setMenuOpen(!menuOpen)}
           aria-label={menuOpen ? "Tutup navigasi" : "Buka navigasi"}
           aria-expanded={menuOpen}
-          className="rounded-lg p-2 text-[#246B4B] hover:bg-[#E8F4EB] lg:hidden"
+          className="rounded-lg p-2.5 text-primary hover:bg-soft lg:hidden"
         >
           {menuOpen ? <X size={24} /> : <Menu size={24} />}
         </button>
@@ -135,12 +141,12 @@ export default function SellerTopbar() {
 
           <div className="mb-3 flex items-center gap-2 rounded-xl bg-[#F7F5EF] p-3 sm:hidden">
             <div className="flex h-9 w-9 items-center justify-center rounded-full bg-[#F5B94C] text-sm font-bold">
-              UM
+                {name.slice(0,2).toUpperCase()}
             </div>
 
             <div>
               <p className="text-sm font-bold text-[#202A24]">
-                UMKM Demo
+                {name}
               </p>
               <p className="text-xs text-[#68756D]">
                 Pemilik Usaha

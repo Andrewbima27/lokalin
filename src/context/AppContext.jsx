@@ -1,7 +1,6 @@
 
 import {
-  createContext,
-  useContext,
+  useState,
   useEffect,
   useMemo,
   useReducer,
@@ -15,7 +14,8 @@ import {
   saveAppState,
 } from "../utils/storage";
 
-const AppContext = createContext(null);
+import { AppContext } from "./useApp";
+import { recordSale } from "./sales";
 
 // INITIAL DATA
 const initialState = {
@@ -30,13 +30,39 @@ const initialState = {
 // REDUCER
 function appReducer(state, action) {
   switch (action.type) {
+    case "SALE":
+      return recordSale(state, action.payload);
+
+    case "ADVANCE":
+      return {
+        ...state,
+        orders: state.orders.map(order =>
+          order.id === action.id && order.storeId === state.activeStoreId &&
+          order.status === action.from
+            ? { ...order, status: { pending: "processing", processing: "ready", ready: "completed" }[action.from] || order.status }
+            : order
+        ),
+      };
+
+    case "SAVE_PRODUCT": {
+      const item = action.payload;
+      if (item.storeId !== state.activeStoreId || !item.name.trim() ||
+          !Number.isSafeInteger(item.price) || item.price < 1 ||
+          !Number.isSafeInteger(item.stock) || item.stock < 0) return state;
+      return {
+        ...state,
+        products: state.products.some(p => p.id === item.id)
+          ? state.products.map(p => p.id === item.id ? item : p)
+          : [item, ...state.products],
+      };
+    }
 
     case "ADD_TO_CART": {
       const product = state.products.find(
         (item) => item.id === action.payload.productId
       );
 
-      if (!product || !product.storeId) return state;
+      if (!product || !product.storeId || product.isAvailable === false) return state;
 
       const stock = Number(product.stock) || 0;
 
@@ -162,10 +188,26 @@ function appReducer(state, action) {
 
 // PROVIDER
 export function AppProvider({ children }) {
+  const [notice, setNotice] = useState(null);
+  useEffect(() => {
+    if (!notice) return;
+    const timer = setTimeout(() => setNotice(null), 3200);
+    return () => clearTimeout(timer);
+  }, [notice]);
   const [state, dispatch] = useReducer(
     appReducer,
     initialState,
-    loadAppState
+    initial => {
+      const saved = loadAppState(initial);
+      return {
+        ...saved,
+        products: saved.products.map(p => {
+          const index = products.findIndex(item => item.id === p.id);
+          return p.image || index < 0 ? p : {...p, image: "/demo/" + index + ".webp"};
+        }),
+        stores: saved.stores.map((s, i) => ({...s, image: s.image || "/demo/" + (i * 2 + 1) + ".webp"})),
+      };
+    }
   );
 
   // SAVE DATA
@@ -241,6 +283,13 @@ export function AppProvider({ children }) {
 
   // ACTIONS
   function addToCart(productId, quantity = 1) {
+    const item = state.products.find(p => p.id === productId);
+    const count = state.cart.find(p => p.productId === productId)?.quantity || 0;
+    if (!item || count + quantity > item.stock || item.isAvailable === false) {
+      setNotice({ text: "Jumlah sudah mencapai batas stok." });
+      return;
+    }
+    setNotice({ text: item.name + " ditambahkan ke keranjang." });
     dispatch({
       type: "ADD_TO_CART",
       payload: { productId, quantity },
@@ -277,6 +326,9 @@ export function AppProvider({ children }) {
 
   const value = {
     ...state,
+    record: payload => dispatch({type: "SALE", payload: {...payload, createdAt: Date.now()}}),
+    advance: order => dispatch({type: "ADVANCE", id: order.id, from: order.status}),
+    saveProduct: payload => dispatch({type: "SAVE_PRODUCT", payload}),
 
     cartItems,
     cartGroups,
@@ -294,19 +346,9 @@ export function AppProvider({ children }) {
   return (
     <AppContext.Provider value={value}>
       {children}
+      <div role="status" aria-live="polite" className="fixed bottom-5 inset-x-4 z-50 pointer-events-none text-center">
+        {notice && <span className="inline-block bg-primary text-white rounded-xl px-5 py-3">{notice.text}</span>}
+      </div>
     </AppContext.Provider>
   );
-}
-
-// CUSTOM HOOK
-export function useApp() {
-  const context = useContext(AppContext);
-
-  if (!context) {
-    throw new Error(
-      "useApp harus digunakan di dalam AppProvider"
-    );
-  }
-
-  return context;
 }

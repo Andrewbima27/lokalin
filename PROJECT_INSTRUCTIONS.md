@@ -917,13 +917,11 @@ digital ecosystem for local MSMEs.
 - The previous pair, Plus Jakarta Sans for headings and Inter for body text, is deprecated for new UI work. Do not extend its use to new screens or components.
 - Do not select Inter, Plus Jakarta Sans, Geist, or Space Grotesk as an automatic default. They are not universally banned, but LOKALIN requires a brand-based reason and explicit owner approval before using them.
 - Do not replace the old pair with another fashionable font merely to appear different. Typeface selection must fit LOKALIN's Friendly & Playful direction, multi-category UMKM audience, Indonesian interface copy, and dense seller workflows.
-- Proposed replacement, pending owner approval: Lora for large display and page headings, paired with Lato for body text and all interface controls. Lora adds a warm editorial character; Lato keeps navigation, forms, tables, product details, and seller tools readable.
-- Until the owner approves the replacement, do not silently choose another font pair or perform a global font migration. Ask one focused question and record the approved choice here.
-- If approved, use the display face only where it improves hierarchy. Use the interface face consistently for navigation, buttons, inputs, labels, tables, prices, and dense dashboard content.
+- Approved on 12 December 2026. Use locally hosted Lora for display and page headings and Lato for body text, interface controls, prices, tables and dense dashboard content. Lora adds warmth while Lato keeps operational information readable.
 - Keep font families centralized in the global design tokens. Avoid per-component font imports and inconsistent local overrides.
 - Heading weights: 600-700 where supported by the selected family.
 - Body weight: 400 where supported by the selected family.
-- Button weight: 600 where supported by the selected family.
+- Button weight 700 for Lato.
 - Verify that the chosen font actually loads, has the required Indonesian glyphs and numerals, and has a deliberate fallback. Do not claim a font is applied if the browser is silently rendering a fallback.
 - Avoid oversized monospace headings and widely tracked uppercase labels unless a specific, approved brand purpose justifies them.
 

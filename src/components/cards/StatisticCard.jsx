@@ -25,8 +25,7 @@ export default function StatisticCard({
   return (
     <article className={`
       rounded-2xl border border-[#E5EBE6]
-      bg-white p-5 transition-shadow
-      hover:shadow-sm
+        bg-white p-5
       ${className}
     `}>
 
@@ -39,7 +38,7 @@ export default function StatisticCard({
           </p>
 
           <h3 className="
-            mt-3 font-heading text-2xl
+              mt-3 font-body text-2xl
             font-bold text-[#202A24]
             break-words
           ">

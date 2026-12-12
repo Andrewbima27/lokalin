@@ -53,7 +53,7 @@ export default function Input({
             h-11 w-full rounded-[10px]
             border bg-white px-4
             text-sm text-[#202A24]
-            placeholder:text-[#A0AAA3]
+            placeholder:text-[#68756D]
             outline-none transition
             focus:border-[#246B4B]
             focus:ring-2 focus:ring-[#246B4B]/10

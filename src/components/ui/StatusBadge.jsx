@@ -1,17 +1,20 @@
 
 const statusConfig = {
+  open: { label: "Buka", color: "bg-white text-primary", dot: "bg-primary" },
+  closed: { label: "Tutup", color: "bg-white text-red-700", dot: "bg-red-700" },
+  unknown: { label: "Stok belum diketahui", color: "bg-gray-100 text-gray-600", dot: "bg-gray-500" },
   available: {
     label: "Tersedia",
     color: "bg-[#E8F4EB] text-[#246B4B]",
     dot: "bg-[#246B4B]",
   },
   "low-stock": {
-    label: "Stok Menipis",
+    label: "Stok menipis",
     color: "bg-amber-50 text-amber-700",
     dot: "bg-amber-500",
   },
   "out-of-stock": {
-    label: "Stok Habis",
+    label: "Stok habis",
     color: "bg-red-50 text-red-700",
     dot: "bg-red-500",
   },
@@ -26,7 +29,7 @@ const statusConfig = {
     dot: "bg-blue-500",
   },
   ready: {
-    label: "Siap Diambil",
+    label: "Siap diambil",
     color: "bg-purple-50 text-purple-700",
     dot: "bg-purple-500",
   },
@@ -46,7 +49,7 @@ const statusConfig = {
     dot: "bg-[#246B4B]",
   },
   unpaid: {
-    label: "Belum Dibayar",
+    label: "Belum dibayar",
     color: "bg-amber-50 text-amber-700",
     dot: "bg-amber-500",
   },
@@ -68,7 +71,7 @@ export default function StatusBadge({
   };
 
   const sizes = {
-    sm: "px-2 py-1 text-[10px]",
+    sm: "px-2 py-1 text-xs",
     md: "px-2.5 py-1.5 text-xs",
   };
 
@@ -76,13 +79,13 @@ export default function StatusBadge({
     <span
       className={`
         inline-flex items-center gap-1.5
-        rounded-full font-semibold whitespace-nowrap
+        rounded-full font-semibold max-w-full
         ${config.color}
         ${sizes[size] || sizes.md}
       `}
     >
       <span
-        className={`h-1.5 w-1.5 rounded-full ${config.dot}`}
+        className={`h-1.5 w-1.5 shrink-0 rounded-full ${config.dot}`}
       />
 
       {label || config.label}

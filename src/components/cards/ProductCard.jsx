@@ -50,16 +50,16 @@ export default function ProductCard({
     typeof onAddToCart === "function";
 
   const buttonLabel = isOutOfStock
-    ? "Stok Habis"
+    ? "Stok habis"
     : isStockUnknown
-      ? "Stok Belum Tersedia"
+      ? "Stok belum diketahui"
       : isUnavailable
-        ? "Tidak Tersedia"
-        : "Tambah Keranjang";
+        ? "Tidak tersedia"
+        : "Tambah";
 
   return (
     <article className="
-      overflow-hidden rounded-2xl
+      overflow-hidden rounded-2xl flex flex-col
       border border-[#E5EBE6]
       bg-white transition-colors duration-200
       hover:border-[#246B4B]/40
@@ -103,7 +103,7 @@ export default function ProductCard({
             absolute left-3 top-3
             rounded-full bg-white/95
             px-3 py-1
-            text-[11px] font-semibold
+            text-xs font-semibold
             text-[#246B4B]
           ">
             {product.category}
@@ -111,7 +111,7 @@ export default function ProductCard({
         )}
       </Link>
 
-      <div className="space-y-3 p-4">
+      <div className="flex flex-1 flex-col gap-2 p-3 sm:p-4">
 
         <p className="
           truncate text-xs font-medium
@@ -132,8 +132,8 @@ export default function ProductCard({
           "
         >
           <h3 className="
-            line-clamp-2 min-h-10
-            font-body text-sm font-semibold
+            line-clamp-2 min-h-10 wrap-anywhere
+            font-body text-sm sm:text-base font-semibold
             text-[#202A24]
             transition-colors
             group-hover:text-[#246B4B]
@@ -162,7 +162,7 @@ export default function ProductCard({
             />
           )}
 
-          {isStockUnknown && (
+          {isStockUnknown && !hasAddAction && (
             <StatusBadge
               status="unknown"
               label="Stok belum diketahui"
@@ -175,7 +175,8 @@ export default function ProductCard({
         {hasAddAction && (
           <Button
             size="sm"
-            className="min-h-11 w-full"
+            className="mt-auto min-h-11 h-auto w-full py-1"
+            aria-label={canAddToCart ? "Tambah " + product.name + " ke keranjang" : undefined}
             disabled={!canAddToCart}
             onClick={() => onAddToCart(product)}
           >
@@ -183,6 +184,7 @@ export default function ProductCard({
               <Plus size={16} aria-hidden="true" />
             )}
             {buttonLabel}
+            {canAddToCart && <span className="hidden sm:inline">ke keranjang</span>}
           </Button>
         )}
 

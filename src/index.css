@@ -2,6 +2,13 @@
 
 /* LOKALIN TYPOGRAPHY TOKENS */
 @theme {
+  --color-primary: #246B4B;
+  --color-soft: #E8F4EB;
+  --color-cream: #F7F5EF;
+  --color-accent: #F5B94C;
+  --color-ink: #202A24;
+  --color-muted: #68756D;
+  --color-line: #E5EBE6;
   --font-heading: "Lora", Georgia, serif;
   --font-body: "Lato", Arial, sans-serif;
 }
@@ -16,8 +23,8 @@
     margin: 0;
     font-family: var(--font-body);
     font-weight: 400;
-    color: #202A24;
-    background-color: #F7F5EF;
+    color: var(--color-ink);
+    background-color: var(--color-cream);
   }
 
   h1,
@@ -35,6 +42,7 @@
   }
 
   button {
+    cursor: pointer;
     font-family: var(--font-body);
     font-weight: 600;
   }
@@ -45,3 +53,25 @@
     font-family: var(--font-body);
   }
 }
+
+@layer components {
+  .panel { @apply min-w-0 rounded-2xl border border-line bg-white p-4 sm:p-6; }
+  .action { @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-[10px] bg-primary px-4 py-2 text-sm font-semibold text-white hover:bg-[#174B38] disabled:opacity-50 disabled:cursor-not-allowed; }
+  .quiet { @apply bg-soft text-primary hover:bg-[#DCEDE0]; }
+  .field { @apply block min-h-11 w-full min-w-0 rounded-[10px] border border-muted bg-white px-3 py-2 text-base text-ink; }
+  .section-title { @apply text-xl font-bold sm:text-2xl; }
+  .row { @apply flex flex-wrap items-center justify-between gap-3; }
+  .page-title { @apply text-3xl font-bold sm:text-4xl; }
+  .textlink { @apply inline-flex items-center gap-2 font-semibold text-primary underline-offset-4 hover:underline; }
+}
+:is(a,button,input,select,textarea):focus-visible {
+  outline: 3px solid var(--color-primary);
+  outline-offset: 2px;
+}
+main { overflow-wrap: anywhere; }
+html { scroll-padding-top: 100px; }
+
+@font-face { font-family: Lora; font-weight: 600; font-display: swap; src: url('/fonts/lora-600.woff2') format('woff2'); }
+@font-face { font-family: Lora; font-weight: 700; font-display: swap; src: url('/fonts/lora-700.woff2') format('woff2'); }
+@font-face { font-family: Lato; font-weight: 400; font-display: swap; src: url('/fonts/lato-400.woff2') format('woff2'); }
+@font-face { font-family: Lato; font-weight: 700; font-display: swap; src: url('/fonts/lato-700.woff2') format('woff2'); }
