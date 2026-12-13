@@ -6,6 +6,7 @@ import HomePage from "../features/discovery/pages/HomePage";
 import { Details, Basket, Payment, Orders } from "../features/Buyer";
 import Seller from "../features/Seller";
 import SellerAccess from "../features/SellerAccess";
+import DesignSystem from "../features/DesignSystem";
 
 function ScrollReset() {
   const {pathname, search}=useLocation();
@@ -24,6 +25,7 @@ export default function AppRouter() {
   return <BrowserRouter>
     <ScrollReset/>
     <Routes>
+      <Route path="/design-system" element={<DesignSystem/>}/>
       <Route element={<BuyerLayout/>}>
         <Route path="/" element={<HomePage/>}/>
         <Route path="/jelajahi" element={<HomePage explore/>}/>
