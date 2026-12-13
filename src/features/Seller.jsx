@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { Wallet, Package, ClipboardList, Store, ArrowRight, ShoppingBag, Receipt, Plus, CheckCircle, ArrowLeft, Maximize2 } from "lucide-react";
-import { QRCodeSVG } from "qrcode.react";
+import OrderQr from "../components/ui/OrderQr";
 import { useApp } from "../context/useApp";
 import { products as initialProducts } from "../data/products";
 import { formatCurrency as money } from "../utils/currency";
@@ -63,11 +63,7 @@ function Editor({shop,product}){
 function CashierQr({shopName,total,onReview}){
   const [expanded,setExpanded]=useState(false);
   const amount=money(total);
-  const code=<QRCodeSVG
-    value={["LOKALIN · SIMULASI QRIS",shopName,amount,"Tidak ada uang yang ditagih."].join("\n")}
-    title={"QR simulasi "+shopName+" "+amount}
-    size={320} level="M" marginSize={4} className="mx-auto h-auto w-full"
-  />;
+  const code=<OrderQr shopName={shopName} total={total}/>;
   return <>
     <button type="button" className="w-full rounded-xl border border-line pb-3 text-primary hover:border-primary"
       aria-haspopup="dialog" aria-label="Perbesar QR untuk pembeli" onClick={()=>setExpanded(true)}>

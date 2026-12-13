@@ -11,7 +11,9 @@ export default function SellerTopbar() {
       <div className="shell market-nav business-nav">
         <Brand seller/>
         <MainLinks seller/>
-        <button className="action quiet" onClick={logout}><LogOut size={18}/>Keluar</button>
+        <button className="action bg-red-50 text-red-800 hover:bg-red-100 focus-visible:outline-red-800" onClick={logout}>
+          <LogOut size={18} aria-hidden="true"/>Keluar
+        </button>
       </div>
     </header>
   );

@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link, useLocation, useNavigate, useParams, useSearchParams, Navigate } from "react-router-dom";
-import { CheckCircle, QrCode, Store, ShoppingBag, ArrowLeft, MapPin, Trash2, Check, ArrowRight } from "lucide-react";
+import { CheckCircle, Store, ShoppingBag, ArrowLeft, MapPin, Trash2, Check, ArrowRight } from "lucide-react";
+import OrderQr from "../components/ui/OrderQr";
 import Guide from "../components/navigation/Guide";
 import Dialog from "../components/ui/Dialog";
 import { useApp } from "../context/useApp";
@@ -90,7 +91,11 @@ export function Details({store}) {
   </div>;
 }
 
-function PickupContact({storeId}){
+function cartSnapshot(group) {
+  return JSON.stringify(group.items.map(item=>[item.id,item.quantity,item.price]));
+}
+
+function PickupContact({group}){
   const navigate=useNavigate();
   const {state}=useLocation();
   const [error,setError]=useState("");
@@ -110,7 +115,8 @@ function PickupContact({storeId}){
       return;
     }
     const id=crypto.randomUUID();
-    navigate("/pembayaran/"+id+"?toko="+storeId,{state:{id,storeId,customer:{name,phone}}});
+    const storeId=group.storeId;
+    navigate("/pembayaran/"+id+"?toko="+storeId,{state:{id,storeId,customer:{name,phone},snapshot:cartSnapshot(group)}});
   }
   return <form id="pickup" className="panel space-y-4" onSubmit={submit} onInput={()=>setError("")} noValidate>
     <h2 className="section-title">Data pengambil</h2>
@@ -149,7 +155,7 @@ export function Basket({checkout=false}) {
     <h1 className="page-title">{checkout?"Periksa pesanan":"Keranjang belanja"}</h1>
     <p>{checkout?"Periksa jumlah dan total sebelum membayar. Pesanan diambil sendiri setelah toko menandainya siap.":
       groups.length>1?"Bayar satu toko dulu. Barang dari toko lain tetap ada di keranjang.":"Atur jumlah barang, lalu periksa pesanan sebelum membayar."}</p>
-    {checkout && <PickupContact storeId={groups[0].storeId}/>}
+    {checkout && <PickupContact group={groups[0]}/>}
     {groups.map(g=>{
       const shop=stores.find(s=>s.id===g.storeId);
       const valid=shop?.isOpen && g.items.every(i=>i.stock>=i.quantity && i.isAvailable!==false);
@@ -172,7 +178,7 @@ export function Basket({checkout=false}) {
           <strong>{money(i.lineTotal)}</strong>
           {i.quantity>=i.stock && <p className="w-full text-sm font-bold">{!i.stock?"Stok habis. Hapus produk ini untuk melanjutkan.":i.stock<i.quantity?"Stok tersisa "+i.stock+". Kurangi jumlah barang.":"Semua stok tersedia sudah dipilih."}</p>}
         </div>)}
-        {checkout && <div className="rounded-xl bg-soft p-4">Ambil di {g.storeName}, {shop?.location}<br/>QRIS simulasi · Tanpa biaya tambahan</div>}
+        {checkout && <div className="rounded-xl bg-soft p-4">Ambil di {g.storeName}, {shop?.location}<br/>QRIS · Tanpa biaya tambahan</div>}
         <div className="row text-lg font-bold"><span>Total</span><strong aria-live="polite" className="text-xl text-primary">{money(g.subtotal)}</strong></div>
         <div className="row">
           <Link className="textlink" to={checkout?"/keranjang":"/jelajahi"}>{checkout?"Ubah keranjang":"Lanjut belanja"}</Link>
@@ -190,29 +196,47 @@ export function Payment(){
   const [params]=useSearchParams();
   const {guestOrders,cartGroups,record,stores}=useApp();
   const {state}=useLocation();
-  const [failed,setFailed]=useState(false);
   if(guestOrders.some(o=>o.id===id)) return <Navigate replace state={{paid:true}} to={"/pesanan/"+id}/>;
   const group=cartGroups.find(g=>g.storeId===params.get("toko"));
   if(group && (!state?.customer || state.id!==id || state.storeId!==group.storeId))
     return <Navigate replace to={"/checkout?toko="+group.storeId}/>;
-  if(!group || !stores.find(s=>s.id===group.storeId)?.isOpen ||
+  const shop=stores.find(s=>s.id===group?.storeId);
+  if(!group || state?.snapshot!==cartSnapshot(group) || !shop?.isOpen ||
      group.items.some(i=>i.quantity>i.stock || i.isAvailable===false)) return <div className="space-y-5 py-10 text-center">
        <h1 className="page-title">Pesanan berubah</h1>
-       <p>Periksa kembali isi keranjang dan stok barang sebelum membayar.</p>
+       <p>Periksa kembali harga, jumlah, dan stok barang sebelum membayar.</p>
        <Link className="action" to="/keranjang">Periksa keranjang</Link>
      </div>;
-  return <div className="mx-auto max-w-4xl space-y-6"><Steps step={2}/><section className="panel mx-auto max-w-lg space-y-5 text-center">
-    <h1 className="page-title">Simulasi QRIS</h1>
-    <p>{group.storeName}</p>
-    <div className="mx-auto grid size-36 place-items-center rounded-2xl bg-soft"><QrCode size={96} className="text-primary" aria-hidden="true"/></div>
-    <p className="text-3xl font-bold">{money(group.subtotal)}</p>
-    <p className="demo-note">Pembayaran ini hanya simulasi. Tidak perlu memindai kode atau mengirim uang.</p>
-    {failed && <p className="rounded-xl bg-red-50 p-4 text-red-800" role="alert">Pembayaran gagal. Barang tetap di keranjang. Coba bayar lagi.</p>}
-    <button className="action w-full" onClick={()=>record({id,customer:state.customer,storeId:group.storeId,channel:"Marketplace",method:"QRIS simulasi",
-      items:group.items.map(i=>({productId:i.id,quantity:i.quantity}))})}>{failed?"Coba bayar lagi":"Bayar sekarang (simulasi)"}</button>
-    <div className="row"><Link className="textlink min-h-11" state={{customer:state.customer}} to={"/checkout?toko="+group.storeId}>Periksa kembali</Link>
-      {!failed && <button className="textlink min-h-11" onClick={()=>setFailed(true)}>Uji pembayaran gagal</button>}</div>
-  </section></div>;
+  return <div className="mx-auto max-w-4xl">
+    <Steps step={2}/>
+    <section className="panel mx-auto grid max-w-md items-center gap-4 md:max-w-none md:grid-cols-2 md:gap-8 lg:p-9">
+      <div className="text-center">
+        <h1 className="page-title max-sm:text-[clamp(22px,7vw,30px)]">Bayar dengan QRIS</h1>
+        <p className="mt-3 flex items-center justify-center gap-2 font-bold"><Store size={18}/>{group.storeName}</p>
+        <strong className="mt-1 block text-3xl text-primary">{money(group.subtotal)}</strong>
+        <div className="mx-auto max-w-[min(240px,30dvh)] md:max-w-80">
+          <OrderQr shopName={group.storeName} total={group.subtotal}/>
+        </div>
+        <p className="mx-auto max-w-xs text-sm text-muted">Pindai dengan kamera untuk melihat total. Demo ini tidak menagih uang.</p>
+      </div>
+      <div className="flex flex-col gap-2 md:gap-4 md:border-l md:border-line md:pl-8">
+        <div className="space-y-4 max-md:order-last max-md:border-t max-md:border-line max-md:pt-4">
+          <h2 className="section-title">Rincian pesanan</h2>
+          {group.items.map(i=><div className="row" key={i.id}><span>{i.quantity} × {i.name}</span><strong>{money(i.lineTotal)}</strong></div>)}
+          <div className="demo-note">
+            <strong>Ambil di toko</strong>
+            <p>{group.storeName} · {shop.location}</p>
+            <p className="mt-1">Pengambil · {state.customer.name}</p>
+          </div>
+        </div>
+        <button className="action w-full text-base" onClick={()=>record({id,customer:state.customer,storeId:group.storeId,channel:"Marketplace",method:"QRIS",
+          items:group.items.map(i=>({productId:i.id,quantity:i.quantity}))})}>Selesaikan pesanan <ArrowRight size={18}/></button>
+        <Link className="textlink min-h-11 w-full justify-center" state={{customer:state.customer}} to={"/checkout?toko="+group.storeId}>
+          <ArrowLeft size={16}/>Periksa kembali
+        </Link>
+      </div>
+    </section>
+  </div>;
 }
 
 export function Orders(){
