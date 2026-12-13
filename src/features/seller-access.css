@@ -1,24 +1,17 @@
 .seller-access {
-  display: grid;
-  grid-template-columns: 49% 1fr;
+  display: flex;
   min-height: 100dvh;
   padding: clamp(16px, 1.8vw, 32px);
   background: #fff;
 }
 .access-photo {
+  width: 49%;
   position: relative;
   overflow: hidden;
   border-radius: 24px;
-  background: var(--color-ink);
+  background: var(--color-ink) url('/demo/perajin.webp') center 45% / cover no-repeat;
 }
-.access-photo img {
-  position: absolute;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: center 45%;
-}
-.access-photo p {
+.access-photo figcaption {
   position: absolute;
   bottom: 6%;
   left: 8%;
@@ -28,6 +21,7 @@
 }
 .access-photo em { color: #ffda90; }
 .access-content {
+  width: 51%;
   display: flex;
   flex-direction: column;
   min-width: 0;
@@ -36,8 +30,8 @@
 .access-nav, .access-caption { display: flex; align-items: center; gap: 8px; }
 .access-nav { justify-content: space-between; }
 .access-caption { justify-content: center; color: #59675f; font-size: 14px; }
-.access-center { flex: 1; display:grid; place-items:center; padding: 40px 0; }
-.access-form { width: min(100%, 432px); display: grid; gap: 20px; }
+.access-center { flex: 1; display: flex; align-items: center; justify-content: center; padding: 40px 0; }
+.access-form { width: 100%; max-width: 432px; display: flex; flex-direction: column; gap: 20px; }
 .access-form h1 {
   font-size: clamp(36px,3.4vw,52px);
   line-height: 1.12;
@@ -64,14 +58,13 @@
 .access-form .action { min-height: 50px; font-size: 16px; margin-top: 6px; }
 .access-form .quiet { margin-top: -8px; }
 @media(max-width: 850px) {
-  .seller-access { display:flex; flex-direction:column; padding: 0; }
+  .seller-access { flex-direction:column; padding: 0; }
   .access-content { display:contents; }
   .access-nav { order: -1; padding: 14px 5%; }
   .access-nav .brand { font-size: 26px; gap: 5px; }
   .access-nav .brand img { width: 26px; }
-  .access-photo { height: clamp(104px,19dvh,180px); width:min(90%,432px); margin:0 auto; border-radius:16px; }
-  .access-photo img { object-position: 50% 13%; }
-  .access-photo p { display:none; }
+  .access-photo { height: clamp(104px,19dvh,180px); width:min(90%,432px); margin:0 auto; border-radius:16px; background-position: 50% 13%; }
+  .access-photo figcaption { display:none; }
   .access-center { padding: 24px 5%; }
   .access-form { gap: 16px; }
   .access-intro { font-size:16px; margin-bottom: 0; }

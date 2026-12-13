@@ -35,10 +35,9 @@ export default function SellerAccess({register=false}) {
   }
 
   return <main id="utama" tabIndex={-1} className="seller-access">
-    <div className="access-photo">
-      <img src="/demo/perajin.webp" alt="Perajin membentuk vas tanah liat di bengkel keramik" />
-      <p>Dari tanganmu,<br/><em>untuk Bekasi.</em></p>
-    </div>
+    <figure className="access-photo" aria-label="Perajin membentuk vas tanah liat di bengkel keramik">
+      <figcaption>Dari tanganmu,<br/><em>untuk Bekasi.</em></figcaption>
+    </figure>
     <div className="access-content">
       <div className="access-nav">
         <Brand/>
