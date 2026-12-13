@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { Wallet, Package, ClipboardList, Store, ArrowRight, ShoppingBag, Receipt, Plus, CheckCircle, ArrowLeft } from "lucide-react";
 import { useApp } from "../context/useApp";
+import { products as initialProducts } from "../data/products";
 import { formatCurrency as money } from "../utils/currency";
 import StatusBadge from "../components/ui/StatusBadge";
 import StatisticCard from "../components/cards/StatisticCard";
@@ -15,7 +16,8 @@ const titles = {
 };
 
 function Editor({shop,product}){
-  const {saveProduct}=useApp();
+  const {saveProduct,products}=useApp();
+  const categories=[...new Set([...initialProducts,...products].map(p=>p.category).filter(Boolean))];
   const navigate=useNavigate();
   function submit(e){
     e.preventDefault();
@@ -28,6 +30,10 @@ function Editor({shop,product}){
     onInput={e=>e.target.setCustomValidity("")}
     onInvalid={e=>{
       const field=e.target;
+      if(field.name==="category"){
+        field.setCustomValidity("Pilih kategori produk sebelum menyimpan.");
+        return;
+      }
       field.setCustomValidity(field.type==="number"
         ? "Masukkan angka bulat dari "+field.min+" sampai 999999999 tanpa titik atau koma."
         : "Isi bagian ini sebelum menyimpan produk.");
@@ -35,9 +41,14 @@ function Editor({shop,product}){
     {Object.entries({name:"Nama produk",category:"Kategori",price:"Harga satuan (Rp)",stock:"Stok",description:"Deskripsi"}).map(([name,label])=>{
       const numeric=["price","stock"].includes(name);
       return <label key={name} className={name==="description" ? "col-span-full font-bold" : "min-w-0 font-bold"}>{label}
-        <input name={name} className="field mt-2 font-normal" type={numeric?"number":"text"} inputMode={numeric?"numeric":undefined}
+        {name==="category" ? (
+          <select name="category" className="field mt-2 cursor-pointer font-normal" required defaultValue={product?.category ?? ""}>
+            <option value="" disabled>Pilih kategori</option>
+            {categories.map(category=><option key={category} value={category}>{category}</option>)}
+          </select>
+        ) : <input name={name} className="field mt-2 font-normal" type={numeric?"number":"text"} inputMode={numeric?"numeric":undefined}
           min={name==="price"?1:0} max={numeric?999999999:undefined} maxLength={name==="description"?240:60}
-          pattern={numeric?undefined:".*\\S.*"} required defaultValue={product?.[name] ?? (name==="category"?shop.categories[0]:"")}/>
+          pattern={numeric?undefined:".*\\S.*"} required defaultValue={product?.[name] ?? ""}/>}
         {numeric && <span className="mt-1 block text-sm font-normal text-muted">
           {name==="price"?"Contoh, tulis 18000 untuk Rp 18.000.":"Isi 0 jika produk habis. Pembeli tetap bisa melihat produknya."}
         </span>}
