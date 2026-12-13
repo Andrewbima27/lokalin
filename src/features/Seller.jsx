@@ -1,6 +1,7 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
-import { Wallet, Package, ClipboardList, Store, ArrowRight, ShoppingBag, Receipt, Plus, CheckCircle, ArrowLeft } from "lucide-react";
+import { Wallet, Package, ClipboardList, Store, ArrowRight, ShoppingBag, Receipt, Plus, CheckCircle, ArrowLeft, Maximize2 } from "lucide-react";
+import { QRCodeSVG } from "qrcode.react";
 import { useApp } from "../context/useApp";
 import { products as initialProducts } from "../data/products";
 import { formatCurrency as money } from "../utils/currency";
@@ -59,6 +60,35 @@ function Editor({shop,product}){
   </form>;
 }
 
+function CashierQr({shopName,total,onReview}){
+  const [expanded,setExpanded]=useState(false);
+  const amount=money(total);
+  const code=<QRCodeSVG
+    value={["LOKALIN · SIMULASI QRIS",shopName,amount,"Tidak ada uang yang ditagih."].join("\n")}
+    title={"QR simulasi "+shopName+" "+amount}
+    size={320} level="M" marginSize={4} className="mx-auto h-auto w-full"
+  />;
+  return <>
+    <button type="button" className="w-full rounded-xl border border-line pb-3 text-primary hover:border-primary"
+      aria-haspopup="dialog" aria-label="Perbesar QR untuk pembeli" onClick={()=>setExpanded(true)}>
+      <span className="mx-auto block max-w-52">{code}</span>
+      <span className="flex items-center justify-center gap-2 text-sm"><Maximize2 size={16}/>Perbesar QR untuk pembeli</span>
+    </button>
+    {expanded && <Dialog title="QRIS simulasi" onDismiss={()=>setExpanded(false)}>
+      <div className="text-center">
+        <p className="flex items-center justify-center gap-2 font-bold"><Store size={18}/>{shopName}</p>
+        <strong className="mt-2 block text-3xl text-primary">{amount}</strong>
+        <div className="mx-auto max-w-[min(340px,42dvh)]">{code}</div>
+        <p className="mb-5 text-sm">Pindai dengan kamera untuk melihat total demo. Tidak ada uang yang ditagih.</p>
+        <div className="row">
+          <button className="action quiet" onClick={()=>setExpanded(false)}>Kembali</button>
+          <button className="action" onClick={()=>{setExpanded(false);onReview();}}>Periksa transaksi</button>
+        </div>
+      </div>
+    </Dialog>}
+  </>;
+}
+
 function Register({products,shop}){
   const {record,transactions}=useApp();
   const [drafts,setDrafts]=useState({});
@@ -67,8 +97,13 @@ function Register({products,shop}){
   const updateDraft=changes=>setDrafts({...drafts,[shop.id]:{...draft,...changes}});
   const setQuantity=(id,value)=>updateDraft({counts:{...counts,[id]:value}});
   const [review,setReview]=useState(false);
+  const paymentArea=useRef(null);
+  useEffect(()=>{
+    if(method==="QRIS simulasi") paymentArea.current?.scrollIntoView({block:"nearest"});
+  },[method]);
   const items=products.filter(p=>counts[p.id]>0);
   const total=items.reduce((sum,p)=>sum+p.price*counts[p.id],0);
+  const valid=items.length>0 && items.every(p=>counts[p.id]<=p.stock && p.isAvailable!==false);
   const sale=transactions.find(t=>t.id===receipt && t.storeId===shop.id);
   if(sale) return <section className="panel space-y-4">
     <h2 className="section-title flex items-center gap-2 text-primary"><CheckCircle/>Transaksi tercatat</h2>
@@ -90,7 +125,7 @@ function Register({products,shop}){
     <div className="row border-t border-line pt-3" aria-live="polite">Total<strong className="text-xl">{money(total)}</strong></div>
   </>;
   return <div className="grid items-start gap-5 md:grid-cols-[1.6fr_1fr]">
-    {review && <Dialog title="Pembayaran sudah diterima?" onDismiss={()=>setReview(false)}>
+    {review && valid && <Dialog title="Pembayaran sudah diterima?" onDismiss={()=>setReview(false)}>
       <div className="space-y-4">
         <p>{shop.name} · {method}</p>
         {summary}
@@ -118,10 +153,14 @@ function Register({products,shop}){
       <h2 className="section-title">Ringkasan kasir</h2>
       {!items.length && <p>Pilih produk dengan tombol +.</p>}
       {summary}
-      <label className="block">Metode pembayaran<select className="field mt-2" value={method} onChange={e=>updateDraft({method:e.target.value})}>
-        <option>Tunai</option><option>QRIS simulasi</option>
-      </select></label>
-      <button className="action w-full" disabled={!items.length} onClick={()=>setReview(true)}>Periksa transaksi</button>
+      <div ref={paymentArea} className="space-y-4">
+        <label className="block">Metode pembayaran<select className="field mt-2" value={method} onChange={e=>updateDraft({method:e.target.value})}>
+          <option>Tunai</option><option>QRIS simulasi</option>
+        </select></label>
+        {items.length>0 && !valid && <p role="alert" className="text-red-800">Stok berubah. Kurangi jumlah produk sebelum membayar.</p>}
+        {method==="QRIS simulasi" && valid && <CashierQr shopName={shop.name} total={total} onReview={()=>setReview(true)}/>}
+        <button className="action w-full" disabled={!valid} onClick={()=>setReview(true)}>Periksa transaksi</button>
+      </div>
     </div>
   </div>;
 }

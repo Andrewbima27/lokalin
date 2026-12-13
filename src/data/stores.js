@@ -6,7 +6,7 @@ export const stores = [
     description: "Menyediakan makanan dan camilan lokal.",
     categories: ["Kuliner"],
     location: "Bekasi, Jawa Barat",
-    image: null,
+    image: "/demo/kedai-rasa-nusa.webp",
     isOpen: true,
   },
   {
@@ -15,7 +15,7 @@ export const stores = [
     description: "Pilihan pakaian kasual untuk aktivitas sehari-hari.",
     categories: ["Fashion"],
     location: "Bekasi, Jawa Barat",
-    image: null,
+    image: "/demo/ruang-sandang.webp",
     isOpen: true,
   },
   {
@@ -24,7 +24,7 @@ export const stores = [
     description: "Produk kerajinan tangan dengan sentuhan lokal.",
     categories: ["Kerajinan"],
     location: "Bekasi, Jawa Barat",
-    image: null,
+    image: "/demo/kriya-bumi.webp",
     isOpen: true,
   },
 ];

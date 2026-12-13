@@ -207,7 +207,13 @@ export function AppProvider({ children }) {
           const index = products.findIndex(item => item.id === p.id);
           return p.image || index < 0 ? p : {...p, image: "/demo/" + index + ".webp"};
         }),
-        stores: saved.stores.map((s, i) => i<stores.length ? {...s, image: s.image || "/demo/" + (i * 2 + 1) + ".webp"} : s),
+        stores: saved.stores.map(shop => {
+          const original = stores.find(s => s.id === shop.id);
+          if (original && (!shop.image || /^\/demo\/[135]\.webp$/.test(shop.image))) {
+            return {...shop, image: original.image};
+          }
+          return shop;
+        }),
       };
     }
   );

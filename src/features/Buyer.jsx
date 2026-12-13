@@ -65,7 +65,7 @@ export function Details({store}) {
   return <div className="space-y-6">
     <Link to={preview || state?.from || "/jelajahi"} className="textlink min-h-11"><ArrowLeft size={16}/> {preview?"Kembali ke pesanan toko":state?.from ? "Kembali" : "Kembali ke katalog"}</Link>
     <section className="detail-layout">
-      {item.image ? <img className="detail-photo" src={item.image} alt={item.name}/> :
+      {item.image ? <img className={store?"detail-photo object-[50%_32%]":"detail-photo"} src={item.image} alt={item.name}/> :
         <div className="panel grid aspect-[4/3] place-items-center bg-soft"><Store size={54}/></div>}
       <div className="detail-description space-y-4">
         <p className="text-sm font-bold text-primary">{store?shop.categories.join(", "):product.category}</p>

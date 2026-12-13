@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link, NavLink, useLocation } from "react-router-dom";
-import { House, ShoppingBag, Store, Compass, Package, ClipboardList, LayoutDashboard,
-  Calculator, Menu, ChartColumn, Receipt, ArrowUp, LayoutGrid, ChevronRight, ChevronDown, LogOut } from "lucide-react";
+import { House, ShoppingBag, Compass, Package, ClipboardList, LayoutDashboard,
+  Calculator, Menu, ChartColumn, Receipt, ArrowUp, LayoutGrid, ChevronRight } from "lucide-react";
 import { useApp } from "../../context/useApp";
 import Dialog from "../ui/Dialog";
 import Guide from "./Guide";
@@ -16,24 +16,6 @@ const sellerLinks = [
   ["/seller/produk", "Produk", Package], ["/seller/kasir", "Kasir", Calculator],
   ["/seller/transaksi", "Transaksi", Receipt], ["/seller/laporan", "Laporan", ChartColumn],
 ];
-
-export function StoreMenu() {
-  const {activeStoreId,stores,logout}=useApp();
-  const shop=stores.find(s=>s.id===activeStoreId);
-  const [open,setOpen]=useState(false);
-  return <>
-    <button className="action quiet min-w-0 max-w-[min(220px,48vw)]" aria-haspopup="dialog" onClick={()=>setOpen(true)}>
-      <Store size={18} className="shrink-0"/><span className="truncate">{shop.name}</span><ChevronDown size={16} className="shrink-0"/>
-    </button>
-    {open && <Dialog title={shop.name} onDismiss={()=>setOpen(false)}>
-      <Link className="guide-item" to={"/toko/"+shop.id}><Store size={19}/>Lihat etalase sebagai pembeli<ChevronRight/></Link>
-      <Link className="guide-item" to="/"><ShoppingBag size={19}/>Kembali belanja<ChevronRight/></Link>
-      <button className="guide-item w-full text-red-800" onClick={logout}>
-        <LogOut size={19}/>Keluar dari akun
-      </button>
-    </Dialog>}
-  </>;
-}
 
 export function MainLinks({ seller = false }) {
   const { cartCount, orders, guestOrders, products } = useApp();
