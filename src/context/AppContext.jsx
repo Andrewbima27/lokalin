@@ -205,7 +205,7 @@ export function AppProvider({ children }) {
         activeStoreId:saved.stores.some(s=>s.id===seller) ? seller : null,
         products: saved.products.map(p => {
           const index = products.findIndex(item => item.id === p.id);
-          return p.image || index < 0 ? p : {...p, image: "/demo/" + index + ".webp"};
+          return p.image != null || index < 0 ? p : {...p, image: "/demo/" + index + ".webp"};
         }),
         stores: saved.stores.map(shop => {
           const original = stores.find(s => s.id === shop.id);
@@ -368,8 +368,12 @@ export function AppProvider({ children }) {
     record: payload => dispatch({type: "SALE", payload: {...payload, guestId, createdAt: Date.now()}}),
     advance: order => dispatch({type: "ADVANCE", id: order.id, from: order.status}),
     saveProduct: payload => {
-      dispatch({type: "SAVE_PRODUCT", payload});
+      const action={type:"SAVE_PRODUCT",payload};
+      const next=appReducer(state,action);
+      if(next===state || !saveAppState(next)) return false;
+      dispatch(action);
       setNotice({text: payload.name+" berhasil disimpan."});
+      return true;
     },
 
     cartItems,

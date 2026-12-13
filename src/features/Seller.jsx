@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
-import { Wallet, Package, ClipboardList, Store, ArrowRight, ShoppingBag, Receipt, Plus, CheckCircle, ArrowLeft, Maximize2 } from "lucide-react";
+import { ImagePlus, Upload, Wallet, Package, ClipboardList, Store, ArrowRight, ShoppingBag, Receipt, Plus, CheckCircle, ArrowLeft, Maximize2 } from "lucide-react";
 import OrderQr from "../components/ui/OrderQr";
 import { useApp } from "../context/useApp";
 import { products as initialProducts } from "../data/products";
@@ -16,15 +16,56 @@ const titles = {
   kasir:"Kasir digital", transaksi:"Riwayat transaksi", laporan:"Laporan penjualan"
 };
 
+async function preparePhoto(file){
+  const bitmap=await createImageBitmap(file);
+  try {
+    const scale=Math.min(1,960/Math.max(bitmap.width,bitmap.height));
+    const canvas=document.createElement("canvas");
+    canvas.width=Math.max(1,Math.round(bitmap.width*scale));
+    canvas.height=Math.max(1,Math.round(bitmap.height*scale));
+    const ctx=canvas.getContext("2d");
+    ctx.drawImage(bitmap,0,0,canvas.width,canvas.height);
+    return canvas.toDataURL("image/webp",0.82);
+  } finally {
+    bitmap.close();
+  }
+}
+
 function Editor({shop,product}){
   const {saveProduct,products}=useApp();
   const categories=[...new Set([...initialProducts,...products].map(p=>p.category).filter(Boolean))];
   const navigate=useNavigate();
+  const picker=useRef(null);
+  const [image,setImage]=useState(product?.image ?? "");
+  const [processing,setProcessing]=useState(false);
+  const [photoError,setPhotoError]=useState("");
+  const [saveError,setSaveError]=useState("");
+  async function choosePhoto(e){
+    const file=e.target.files[0];
+    if(!file) return;
+    e.target.value="";
+    setSaveError("");
+    if(!["image/jpeg","image/png","image/webp"].includes(file.type) || file.size>5*1024*1024){
+      setPhotoError("Pilih foto JPG, PNG, atau WebP hingga 5 MB.");
+      return;
+    }
+    setProcessing(true);
+    setPhotoError("");
+    try {
+      setImage(await preparePhoto(file));
+    } catch {
+      setPhotoError("Foto tidak bisa dibuka. Coba pilih foto lain.");
+    } finally {
+      setProcessing(false);
+    }
+  }
   function submit(e){
     e.preventDefault();
     const values=Object.fromEntries(new FormData(e.currentTarget));
-    saveProduct({...product,...values, id:product?.id || crypto.randomUUID(),storeId:shop.id,
+    if(processing) return;
+    const saved=saveProduct({...product,...values,image,id:product?.id || crypto.randomUUID(),storeId:shop.id,
       price:Number(values.price),stock:Number(values.stock)});
+    if(!saved) return setSaveError("Produk belum tersimpan. Periksa ruang penyimpanan browser atau coba foto yang lebih kecil.");
     navigate("/seller/produk");
   }
   return <form className="panel grid gap-4 md:grid-cols-2 md:gap-6 lg:p-8" onSubmit={submit}
@@ -39,6 +80,26 @@ function Editor({shop,product}){
         ? "Masukkan angka bulat dari "+field.min+" sampai 999999999 tanpa titik atau koma."
         : "Isi bagian ini sebelum menyimpan produk.");
     }}>
+    <div className="col-span-full flex flex-wrap items-center gap-4 border-b border-line pb-5">
+      {image ? <img className="size-24 rounded-xl object-cover" src={image} alt="Pratinjau foto produk"/> :
+        <div className="grid size-24 place-items-center rounded-xl border border-dashed border-primary/50 bg-soft text-primary">
+          <ImagePlus size={30} aria-hidden="true"/>
+        </div>}
+      <div className="min-w-0 flex-1 basis-48">
+        <p className="font-bold">Foto produk <span className="font-normal text-muted">(opsional)</span></p>
+        <p id="photo-help" className="mb-2 text-sm text-muted">JPG, PNG, atau WebP hingga 5 MB.</p>
+        <input hidden ref={picker} type="file" accept="image/jpeg,image/png,image/webp" onChange={choosePhoto}/>
+        <div className="flex flex-wrap gap-x-5">
+          <button type="button" className="action quiet" disabled={processing} aria-describedby="photo-help"
+            onClick={()=>picker.current.click()}>
+            <Upload size={17} aria-hidden="true"/>{processing?"Memproses…":image?"Ganti foto":"Pilih foto"}
+          </button>
+          {image && <button type="button" className="min-h-11 text-sm font-bold text-red-800 hover:underline"
+            disabled={processing} onClick={()=>{setImage("");setPhotoError("");setSaveError("");}}>Hapus foto</button>}
+        </div>
+        {photoError && <p role="alert" className="mt-2 text-sm text-red-800">{photoError}</p>}
+      </div>
+    </div>
     {Object.entries({name:"Nama produk",category:"Kategori",price:"Harga satuan (Rp)",stock:"Stok",description:"Deskripsi"}).map(([name,label])=>{
       const numeric=["price","stock"].includes(name);
       return <label key={name} className={name==="description" ? "col-span-full font-bold" : "min-w-0 font-bold"}>{label}
@@ -55,8 +116,9 @@ function Editor({shop,product}){
         </span>}
       </label>;
     })}
+    {saveError && <p role="alert" className="col-span-full text-red-800">{saveError}</p>}
     <div className="row col-span-full md:justify-end md:gap-6 md:border-t md:border-line md:pt-5"><Link className="textlink" to="/seller/produk">Batal</Link>
-      <button className="action">Simpan produk</button></div>
+      <button className="action" disabled={processing}>Simpan produk</button></div>
   </form>;
 }
 

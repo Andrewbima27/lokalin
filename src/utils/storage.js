@@ -47,7 +47,9 @@ export function saveAppState(state) {
       STORAGE_KEY,
       JSON.stringify({...state,activeStoreId:undefined,cart:undefined})
     );
+    return true;
   } catch (error) {
     console.error("Gagal menyimpan data LOKALIN:", error);
+    return false;
   }
 }
