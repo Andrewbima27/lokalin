@@ -1,7 +1,7 @@
-import { useNavigate, useLocation } from "react-router-dom";
-import { Search } from "lucide-react";
+import { Link, useNavigate, useLocation } from "react-router-dom";
+import { Search, Store } from "lucide-react";
 import Brand from "./Brand";
-import { MainLinks, RoleSwitch } from "./SiteNavigation";
+import { MainLinks } from "./SiteNavigation";
 
 export default function BuyerNavbar() {
   const { pathname, search } = useLocation();
@@ -25,7 +25,7 @@ export default function BuyerNavbar() {
             defaultValue={new URLSearchParams(search).get("q") || ""} placeholder="Cari produk atau toko" />
           <button>Cari</button>
         </form>
-        <RoleSwitch/>
+        <Link className="action quiet" to="/seller/dashboard"><Store size={18}/>Pusat Penjual</Link>
       </div>
     </header>
   );

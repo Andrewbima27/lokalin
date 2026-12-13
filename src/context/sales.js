@@ -1,4 +1,4 @@
-export function recordSale(state, { id, storeId, channel, items, createdAt, method }) {
+export function recordSale(state, { id, storeId, channel, items, createdAt, method, guestId, customer }) {
   if (!items.length || state.transactions.some(t => t.id === id)) return state;
   const quantities = new Map();
   const lines = [];
@@ -19,6 +19,6 @@ export function recordSale(state, { id, storeId, channel, items, createdAt, meth
       ? { ...p, stock: p.stock - quantities.get(p.id) } : p),
     transactions: [sale, ...state.transactions],
     cart: online ? state.cart.filter(p => p.storeId !== storeId) : state.cart,
-    orders: online ? [{ ...sale, status: "pending" }, ...state.orders] : state.orders,
+    orders: online ? [{ ...sale, guestId, customer, status: "pending" }, ...state.orders] : state.orders,
   };
 }

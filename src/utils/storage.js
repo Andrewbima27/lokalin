@@ -1,5 +1,6 @@
 
 const STORAGE_KEY = "lokalin-app-state-v1";
+const CART_KEY = "lokalin-cart";
 
 export function loadAppState(fallbackState) {
   try {
@@ -8,6 +9,7 @@ export function loadAppState(fallbackState) {
     if (!saved) return fallbackState;
 
     const parsed = JSON.parse(saved);
+    const cart = JSON.parse(sessionStorage.getItem(CART_KEY) || "null") ?? parsed.cart;
 
     return {
       ...fallbackState,
@@ -21,8 +23,8 @@ export function loadAppState(fallbackState) {
         ? parsed.products
         : fallbackState.products,
 
-      cart: Array.isArray(parsed.cart)
-        ? parsed.cart
+      cart: Array.isArray(cart)
+        ? cart
         : fallbackState.cart,
 
       orders: Array.isArray(parsed.orders)
@@ -40,9 +42,10 @@ export function loadAppState(fallbackState) {
 
 export function saveAppState(state) {
   try {
+    sessionStorage.setItem(CART_KEY, JSON.stringify(state.cart));
     localStorage.setItem(
       STORAGE_KEY,
-      JSON.stringify(state)
+      JSON.stringify({...state,activeStoreId:undefined,cart:undefined})
     );
   } catch (error) {
     console.error("Gagal menyimpan data LOKALIN:", error);

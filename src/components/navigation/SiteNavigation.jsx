@@ -1,7 +1,7 @@
 import { useState } from "react";
-import { Link, NavLink, useLocation, useMatch, useSearchParams } from "react-router-dom";
+import { Link, NavLink, useLocation } from "react-router-dom";
 import { House, ShoppingBag, Store, Compass, Package, ClipboardList, LayoutDashboard,
-  Calculator, Menu, ChartColumn, Receipt, ArrowUp, LayoutGrid, ChevronRight } from "lucide-react";
+  Calculator, Menu, ChartColumn, Receipt, ArrowUp, LayoutGrid, ChevronRight, ChevronDown, LogOut } from "lucide-react";
 import { useApp } from "../../context/useApp";
 import Dialog from "../ui/Dialog";
 import Guide from "./Guide";
@@ -17,29 +17,30 @@ const sellerLinks = [
   ["/seller/transaksi", "Transaksi", Receipt], ["/seller/laporan", "Laporan", ChartColumn],
 ];
 
-export function RoleSwitch({ seller = false }) {
-  const {orders,setActiveStore,activeStoreId}=useApp();
-  const [params]=useSearchParams();
-  const buyerOrder=useMatch("/pesanan/:id");
-  const sellerOrder=useMatch("/seller/pesanan");
-  const selected=orders.find(o=>o.id===buyerOrder?.params.id ||
-    (sellerOrder && o.storeId===activeStoreId && o.id===params.get("order")));
-  return (
-    <nav className="role-switch" aria-label="Pilih peran">
-      <Link to={seller && selected ? "/pesanan/"+selected.id : "/"} aria-current={!seller ? "true" : undefined}><ShoppingBag/>Pembeli</Link>
-      <Link to={!seller && selected ? "/seller/pesanan?order="+selected.id : "/seller/dashboard"}
-        onClick={()=>{if(!seller && selected) setActiveStore(selected.storeId);}}
-        aria-current={seller ? "true" : undefined}><Store/>Penjual</Link>
-    </nav>
-  );
+export function StoreMenu() {
+  const {activeStoreId,stores,logout}=useApp();
+  const shop=stores.find(s=>s.id===activeStoreId);
+  const [open,setOpen]=useState(false);
+  return <>
+    <button className="action quiet min-w-0 max-w-[min(220px,48vw)]" aria-haspopup="dialog" onClick={()=>setOpen(true)}>
+      <Store size={18} className="shrink-0"/><span className="truncate">{shop.name}</span><ChevronDown size={16} className="shrink-0"/>
+    </button>
+    {open && <Dialog title={shop.name} onDismiss={()=>setOpen(false)}>
+      <Link className="guide-item" to={"/toko/"+shop.id}><Store size={19}/>Lihat etalase sebagai pembeli<ChevronRight/></Link>
+      <Link className="guide-item" to="/"><ShoppingBag size={19}/>Kembali belanja<ChevronRight/></Link>
+      <button className="guide-item w-full text-red-800" onClick={logout}>
+        <LogOut size={19}/>Keluar dari akun
+      </button>
+    </Dialog>}
+  </>;
 }
 
 export function MainLinks({ seller = false }) {
-  const { cartCount, orders, activeStoreId, products } = useApp();
+  const { cartCount, orders, guestOrders, products } = useApp();
   const { pathname } = useLocation();
   const [more, setMore] = useState(false);
-  const waiting = orders.filter(order => order.storeId === activeStoreId && order.status === "pending").length;
-  const ready = orders.filter(order => order.status === "ready").length;
+  const waiting = orders.filter(order => order.status === "pending").length;
+  const ready = guestOrders.filter(order => order.status === "ready").length;
   const items = seller ? sellerLinks : buyerLinks;
   const extra = sellerLinks.slice(4);
   const counts = { "/keranjang":cartCount, "/seller/pesanan":waiting, "/pesanan":ready };

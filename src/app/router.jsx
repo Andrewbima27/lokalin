@@ -5,6 +5,7 @@ import SellerLayout from "../layouts/SellerLayout";
 import HomePage from "../features/discovery/pages/HomePage";
 import { Details, Basket, Payment, Orders } from "../features/Buyer";
 import Seller from "../features/Seller";
+import SellerAccess from "../features/SellerAccess";
 
 function ScrollReset() {
   const {pathname, search}=useLocation();
@@ -33,6 +34,8 @@ export default function AppRouter() {
         <Route path="/pembayaran/:id" element={<Payment/>}/>
         <Route path="/pesanan/:id?" element={<Orders/>}/>
       </Route>
+      <Route path="/seller/masuk" element={<SellerAccess key="login"/>}/>
+      <Route path="/seller/daftar" element={<SellerAccess key="register" register/>}/>
       <Route path="/seller" element={<SellerLayout/>}>
         <Route index element={<Navigate to="dashboard" replace/>}/>
         {["dashboard","produk","produk/tambah","produk/:id/edit","pesanan","kasir","transaksi","laporan"].map(path=>

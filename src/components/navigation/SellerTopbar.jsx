@@ -1,5 +1,5 @@
 import Brand from "./Brand";
-import { MainLinks, RoleSwitch } from "./SiteNavigation";
+import { MainLinks, StoreMenu } from "./SiteNavigation";
 
 export default function SellerTopbar() {
   return (
@@ -8,7 +8,7 @@ export default function SellerTopbar() {
       <div className="shell market-nav business-nav">
         <Brand seller/>
         <MainLinks seller/>
-        <RoleSwitch seller/>
+        <StoreMenu/>
       </div>
     </header>
   );

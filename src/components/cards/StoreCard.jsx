@@ -12,7 +12,7 @@ export default function StoreCard({ store }) {
         <div className="min-w-0 flex-1">
           <h3 className="font-body text-lg font-bold">{store.name}</h3>
           <p className="mt-1 text-sm text-muted">
-            {store.categories?.join(", ")} · {store.productCount} produk · {store.isOpen ? "Buka" : "Tutup"}
+            {store.categories?.join(", ") || "Toko lokal"} · {store.productCount} produk · {store.isOpen ? "Buka" : "Tutup"}
           </p>
         </div>
         <ChevronRight size={18} className="text-primary" aria-hidden="true" />

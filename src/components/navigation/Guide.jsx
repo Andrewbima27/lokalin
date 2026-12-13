@@ -10,7 +10,7 @@ const buyerSteps = [
 ];
 
 const sellerSteps = [
-  [Package, "Siapkan produk", "Pilih toko yang kamu kelola. Tambahkan nama, harga, dan stok atau edit produk yang sudah ada.", "/seller/produk"],
+  [Package, "Siapkan produk", "Masuk ke akun tokomu. Tambahkan nama, harga, dan stok atau edit produk yang sudah ada.", "/seller/produk"],
   [ClipboardList, "Layani pesanan online", "Terima pesanan, siapkan barang, lalu tandai siap diambil. Selesaikan setelah barang diserahkan.", "/seller/pesanan"],
   [Receipt, "Catat pembelian di toko", "Gunakan Kasir hanya untuk pembelian langsung. Pesanan online sudah otomatis tercatat di laporan.", "/seller/kasir"],
 ];

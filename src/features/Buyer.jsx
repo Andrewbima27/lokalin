@@ -54,7 +54,8 @@ function AddProduct({product, quantity, open, addToCart}) {
 export function Details({store}) {
   const {id}=useParams();
   const {state}=useLocation();
-  const {products,stores,cart,addToCart}=useApp();
+  const {products,stores,cart,addToCart,activeStoreId}=useApp();
+  const preview=store && activeStoreId===id && state?.previewFrom;
   const product=products.find(p=>p.id===id);
   const shop=stores.find(s=>s.id===(store?id:product?.storeId));
   const item=store?shop:product;
@@ -62,7 +63,7 @@ export function Details({store}) {
   const quantity=cart.find(i=>i.productId===id)?.quantity || 0;
   const related=products.filter(p=>p.storeId===shop.id && p.id!==id);
   return <div className="space-y-6">
-    <Link to={state?.from || "/jelajahi"} className="textlink min-h-11"><ArrowLeft size={16}/> {state?.from ? "Kembali" : "Kembali ke katalog"}</Link>
+    <Link to={preview || state?.from || "/jelajahi"} className="textlink min-h-11"><ArrowLeft size={16}/> {preview?"Kembali ke pesanan toko":state?.from ? "Kembali" : "Kembali ke katalog"}</Link>
     <section className="detail-layout">
       {item.image ? <img className="detail-photo" src={item.image} alt={item.name}/> :
         <div className="panel grid aspect-[4/3] place-items-center bg-soft"><Store size={54}/></div>}
@@ -80,6 +81,7 @@ export function Details({store}) {
         {!store && <AddProduct key={id} product={product} quantity={quantity} open={shop.isOpen} addToCart={addToCart}/>}
       </div>
     </section>
+    {store && !related.length && <p>Belum ada produk di toko ini.</p>}
     {!!related.length && <><h2 className="section-title pt-6">{store ? "Produk toko" : "Lainnya dari " + shop.name}</h2>
       <div className="product-grid">
         {related.map(p=><ProductCard key={p.id} product={{...p,storeName:shop.name}}
@@ -88,9 +90,48 @@ export function Details({store}) {
   </div>;
 }
 
+function PickupContact({storeId}){
+  const navigate=useNavigate();
+  const {state}=useLocation();
+  const [error,setError]=useState("");
+  function submit(e){
+    e.preventDefault();
+    const form=e.currentTarget;
+    const name=form.elements.namedItem("name").value.trim();
+    const phone=form.elements.phone.value.replace(/[\s()-]/g,"");
+    if(!name){
+      setError("Masukkan nama orang yang akan mengambil pesanan.");
+      form.elements.namedItem("name").focus();
+      return;
+    }
+    if(!/^(?:0|\+?62)8\d{8,11}$/.test(phone)){
+      setError("Gunakan nomor WhatsApp Indonesia yang diawali 08 atau +628.");
+      form.elements.phone.focus();
+      return;
+    }
+    const id=crypto.randomUUID();
+    navigate("/pembayaran/"+id+"?toko="+storeId,{state:{id,storeId,customer:{name,phone}}});
+  }
+  return <form id="pickup" className="panel space-y-4" onSubmit={submit} onInput={()=>setError("")} noValidate>
+    <h2 className="section-title">Data pengambil</h2>
+    <p>Tanpa perlu akun. Toko menggunakan data ini untuk menghubungimu saat pengambilan.</p>
+    <div className="grid gap-4 sm:grid-cols-2">
+      <label className="font-bold">Nama pengambil
+        <input className="field mt-2 font-normal" name="name" required maxLength={60} autoComplete="off"
+          placeholder="Contoh, Rani" defaultValue={state?.customer?.name}/>
+      </label>
+      <label className="font-bold">Nomor WhatsApp
+        <input className="field mt-2 font-normal" name="phone" type="tel" required maxLength={20} autoComplete="off"
+          placeholder="0812 3456 7890" defaultValue={state?.customer?.phone}/>
+      </label>
+    </div>
+    {error && <p role="alert" className="text-red-800">{error}</p>}
+    <p className="text-sm text-muted">Gunakan data contoh. Demo ini menyimpan pesanan di browser dan tidak mengirim pesan.</p>
+  </form>;
+}
+
 export function Basket({checkout=false}) {
   const [removing,setRemoving]=useState(null);
-  const [paymentId]=useState(()=>crypto.randomUUID());
   const {cartGroups,updateCartQuantity,removeFromCart,stores}=useApp();
   const [params]=useSearchParams();
   const groups=cartGroups.filter(g=>!checkout || g.storeId===(params.get("toko") || cartGroups[0]?.storeId));
@@ -108,6 +149,7 @@ export function Basket({checkout=false}) {
     <h1 className="page-title">{checkout?"Periksa pesanan":"Keranjang belanja"}</h1>
     <p>{checkout?"Periksa jumlah dan total sebelum membayar. Pesanan diambil sendiri setelah toko menandainya siap.":
       groups.length>1?"Bayar satu toko dulu. Barang dari toko lain tetap ada di keranjang.":"Atur jumlah barang, lalu periksa pesanan sebelum membayar."}</p>
+    {checkout && <PickupContact storeId={groups[0].storeId}/>}
     {groups.map(g=>{
       const shop=stores.find(s=>s.id===g.storeId);
       const valid=shop?.isOpen && g.items.every(i=>i.stock>=i.quantity && i.isAvailable!==false);
@@ -134,8 +176,9 @@ export function Basket({checkout=false}) {
         <div className="row text-lg font-bold"><span>Total</span><strong aria-live="polite" className="text-xl text-primary">{money(g.subtotal)}</strong></div>
         <div className="row">
           <Link className="textlink" to={checkout?"/keranjang":"/jelajahi"}>{checkout?"Ubah keranjang":"Lanjut belanja"}</Link>
-          {valid ? <Link className="action" to={checkout?"/pembayaran/"+paymentId+"?toko="+g.storeId:"/checkout?toko="+g.storeId}>
-            {checkout?"Lanjut ke pembayaran":"Periksa pesanan"}<ArrowRight size={18}/></Link> : <p role="alert">Toko tutup atau stok berubah. Periksa kembali keranjang.</p>}
+          {!valid ? <p role="alert">Toko tutup atau stok berubah. Periksa kembali keranjang.</p> :
+            checkout ? <button className="action" form="pickup">Lanjut ke pembayaran<ArrowRight size={18}/></button> :
+            <Link className="action" to={"/checkout?toko="+g.storeId}>Periksa pesanan<ArrowRight size={18}/></Link>}
         </div>
       </section>;
     })}
@@ -145,10 +188,13 @@ export function Basket({checkout=false}) {
 export function Payment(){
   const {id}=useParams();
   const [params]=useSearchParams();
-  const {orders,cartGroups,record,stores}=useApp();
+  const {guestOrders,cartGroups,record,stores}=useApp();
+  const {state}=useLocation();
   const [failed,setFailed]=useState(false);
-  if(orders.some(o=>o.id===id)) return <Navigate replace state={{paid:true}} to={"/pesanan/"+id}/>;
+  if(guestOrders.some(o=>o.id===id)) return <Navigate replace state={{paid:true}} to={"/pesanan/"+id}/>;
   const group=cartGroups.find(g=>g.storeId===params.get("toko"));
+  if(group && (!state?.customer || state.id!==id || state.storeId!==group.storeId))
+    return <Navigate replace to={"/checkout?toko="+group.storeId}/>;
   if(!group || !stores.find(s=>s.id===group.storeId)?.isOpen ||
      group.items.some(i=>i.quantity>i.stock || i.isAvailable===false)) return <div className="space-y-5 py-10 text-center">
        <h1 className="page-title">Pesanan berubah</h1>
@@ -162,9 +208,9 @@ export function Payment(){
     <p className="text-3xl font-bold">{money(group.subtotal)}</p>
     <p className="demo-note">Pembayaran ini hanya simulasi. Tidak perlu memindai kode atau mengirim uang.</p>
     {failed && <p className="rounded-xl bg-red-50 p-4 text-red-800" role="alert">Pembayaran gagal. Barang tetap di keranjang. Coba bayar lagi.</p>}
-    <button className="action w-full" onClick={()=>record({id,storeId:group.storeId,channel:"Marketplace",method:"QRIS simulasi",
+    <button className="action w-full" onClick={()=>record({id,customer:state.customer,storeId:group.storeId,channel:"Marketplace",method:"QRIS simulasi",
       items:group.items.map(i=>({productId:i.id,quantity:i.quantity}))})}>{failed?"Coba bayar lagi":"Bayar sekarang (simulasi)"}</button>
-    <div className="row"><Link className="textlink min-h-11" to={"/checkout?toko="+group.storeId}>Periksa kembali</Link>
+    <div className="row"><Link className="textlink min-h-11" state={{customer:state.customer}} to={"/checkout?toko="+group.storeId}>Periksa kembali</Link>
       {!failed && <button className="textlink min-h-11" onClick={()=>setFailed(true)}>Uji pembayaran gagal</button>}</div>
   </section></div>;
 }
@@ -172,14 +218,14 @@ export function Payment(){
 export function Orders(){
   const {id}=useParams();
   const {state}=useLocation();
-  const {orders,stores,setActiveStore,cartCount}=useApp();
-  const navigate=useNavigate();
-  const list=orders.filter(o=>!id || o.id===id);
-  if(!list.length) return <Empty title={id?"Pesanan tidak ditemukan":"Belum ada pesanan"} hint="Setelah membayar, kamu bisa melihat kapan barang siap diambil di sini."/>;
+  const {guestOrders,stores,cartCount}=useApp();
+  const list=guestOrders.filter(o=>!id || o.id===id);
+  if(!list.length) return <Empty title={id?"Pesanan tidak ditemukan":"Belum ada pesanan"} hint={id?"Buka menu Pesanan di tab tempat kamu melakukan pembayaran.":"Setelah membayar, kamu bisa melihat kapan barang siap diambil di sini."}/>;
   const instructions={pending:"Menunggu konfirmasi toko",processing:"Pesanan sedang disiapkan",ready:"Pesanan sudah bisa diambil",completed:"Pesanan sudah diambil"};
   return <div className="mx-auto max-w-2xl space-y-5">
     {id && state?.paid && <Steps step={3}/>}
     <h1 className="page-title">{id?"Status pesanan":"Pesanan saya"}</h1>
+    <p>Riwayat tersedia selama sesi tab ini. Simpan nomor pesanan sebelum menutup tab.</p>
     {list.map(o=><section className="panel space-y-4" key={o.id}>
       <div className="row"><span className="flex gap-2 text-primary"><CheckCircle/> Pembayaran berhasil</span>{!id && <StatusBadge status={o.status}/>}</div>
       <h2 className="section-title">{instructions[o.status]}</h2>
@@ -201,7 +247,7 @@ export function Orders(){
       {id && <p className="flex items-center gap-2"><MapPin size={18}/>Ambil di toko · {stores.find(s=>s.id===o.storeId)?.location}</p>}
       {o.items.map(i=><p key={i.productId} className="row">{i.quantity} × {i.name}<span>{money(i.price*i.quantity)}</span></p>)}
       <div className="row border-t border-line pt-4"><strong>Total · {money(o.total)}</strong>{o.method}</div>
-      {id ? <button className="textlink min-h-11" onClick={()=>{setActiveStore(o.storeId);navigate("/seller/pesanan?order="+o.id);}}><Store size={18}/>Lihat sebagai penjual</button> :
+      {id ? <Link className="textlink min-h-11" to={"/toko/"+o.storeId}><Store size={18}/>Kunjungi toko</Link> :
         <Link className="textlink" to={"/pesanan/"+o.id}>Lihat status</Link>}
     </section>)}
     <div className="row"><Link to="/" className="textlink min-h-11">Kembali ke beranda</Link>

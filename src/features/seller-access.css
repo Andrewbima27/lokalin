@@ -1,0 +1,82 @@
+.seller-access {
+  display: grid;
+  grid-template-columns: 49% 1fr;
+  min-height: 100dvh;
+  padding: clamp(16px, 1.8vw, 32px);
+  background: #fff;
+}
+.access-photo {
+  position: relative;
+  overflow: hidden;
+  border-radius: 24px;
+  background: var(--color-ink);
+}
+.access-photo img {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 45%;
+}
+.access-photo p {
+  position: absolute;
+  bottom: 6%;
+  left: 8%;
+  color: white;
+  font: 600 clamp(38px,4vw,74px)/1.1 var(--font-heading);
+  letter-spacing: -.04em;
+}
+.access-photo em { color: #ffda90; }
+.access-content {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 12px clamp(20px,4.5vw,90px) 6px;
+}
+.access-nav, .access-caption { display: flex; align-items: center; gap: 8px; }
+.access-nav { justify-content: space-between; }
+.access-caption { justify-content: center; color: #59675f; font-size: 14px; }
+.access-center { flex: 1; display:grid; place-items:center; padding: 40px 0; }
+.access-form { width: min(100%, 432px); display: grid; gap: 20px; }
+.access-form h1 {
+  font-size: clamp(36px,3.4vw,52px);
+  line-height: 1.12;
+  letter-spacing: -.045em;
+  margin-block: -6px -10px;
+}
+.access-intro { color: #526158; margin-bottom: 10px; font-size: 17px; }
+.access-form label { font-weight: 700; }
+.access-input {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 8px;
+  border: 1px solid #88998f;
+  border-radius: 10px;
+  padding-inline: 16px 4px;
+  color: #506357;
+}
+.access-input > svg { width: 19px; flex: none; }
+.access-input input { flex: 1; width: 100%; min-width: 0; min-height: 50px; color: var(--color-ink); font-weight: 400; }
+.access-input input::placeholder { color: var(--color-muted); }
+.access-input:focus-within { outline: 2px solid var(--color-primary); outline-offset: 1px; }
+.access-input input:focus-visible { outline: none; }
+.access-form .action { min-height: 50px; font-size: 16px; margin-top: 6px; }
+.access-form .quiet { margin-top: -8px; }
+@media(max-width: 850px) {
+  .seller-access { display:flex; flex-direction:column; padding: 0; }
+  .access-content { display:contents; }
+  .access-nav { order: -1; padding: 14px 5%; }
+  .access-nav .brand { font-size: 26px; gap: 5px; }
+  .access-nav .brand img { width: 26px; }
+  .access-photo { height: clamp(104px,19dvh,180px); width:min(90%,432px); margin:0 auto; border-radius:16px; }
+  .access-photo img { object-position: 50% 13%; }
+  .access-photo p { display:none; }
+  .access-center { padding: 24px 5%; }
+  .access-form { gap: 16px; }
+  .access-intro { font-size:16px; margin-bottom: 0; }
+  .access-caption { padding-bottom:20px; font-size:13px; }
+}
+@media(max-width:850px) and (max-height:740px) {
+  .access-photo { display:none; }
+}

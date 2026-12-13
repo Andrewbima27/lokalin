@@ -173,7 +173,7 @@ function Overview({sales, pending, low, catalog, shop}) {
           <h2 className="section-title">Stok produk</h2>
           <Link to="/seller/produk" className="textlink text-sm">Kelola <ArrowRight size={16}/></Link>
         </div>
-        <p className="mt-2 text-sm text-muted">{low.length ? low.length + " produk tersisa 5 atau kurang" : "Semua produk tersedia lebih dari 5 unit"}</p>
+        <p className="mt-2 text-sm text-muted">{!catalog.length?"Tambahkan produk pertama untuk membuka etalase.":low.length ? low.length + " produk tersisa 5 atau kurang" : "Semua produk tersedia lebih dari 5 unit"}</p>
         {[...catalog].sort((a,b)=>a.stock-b.stock).slice(0,4).map(product =>
           <Link key={product.id} to={"/seller/produk/"+product.id+"/edit"} className="mt-5 flex items-center gap-4 hover:text-primary">
             <ProductSummary product={product}/>
@@ -206,7 +206,7 @@ function OrderActions({order}){
   return <>
     <p className="demo-note" role="status">{hint}</p>
     <div className="row">
-      <Link className="textlink min-h-11" to={"/pesanan/"+order.id}>Lihat sebagai pembeli</Link>
+      <Link className="textlink min-h-11" state={{previewFrom:"/seller/pesanan?order="+order.id}} to={"/toko/"+order.storeId}><Store size={17}/>Lihat etalase sebagai pembeli</Link>
       {action && <button className="action" onClick={()=>order.status==="ready" ? setConfirming(true) : advance(order)}>{action}</button>}
     </div>
     {confirming && <Dialog title="Barang sudah diserahkan?" onDismiss={()=>setConfirming(false)}>
@@ -238,6 +238,7 @@ function History({list,orders=false}){
         <div className="row"><strong>#{t.id.slice(0,6)} · {t.channel}</strong>
           {orders && <StatusBadge status={t.status}/>}</div>
         <p className="text-sm text-muted">{new Date(t.createdAt).toLocaleString("id-ID",{timeZone:"Asia/Jakarta",dateStyle:"medium",timeStyle:"short"})} WIB · {t.method}</p>
+        {orders && t.customer && <p><strong>{t.customer.name}</strong> · WhatsApp {t.customer.phone}</p>}
         <SaleItems sale={t}/>
         {orders && <OrderActions order={t}/>}
       </article>)}
@@ -245,9 +246,8 @@ function History({list,orders=false}){
 }
 
 export default function Seller({page}){
-  const {stores,activeStoreId,setActiveStore,products,transactions,orders}=useApp();
+  const {stores,activeStoreId,products,transactions,orders}=useApp();
   const {id}=useParams();
-  const navigate=useNavigate();
   const shop=stores.find(s=>s.id===activeStoreId);
   const own=item=>item.storeId===activeStoreId;
   const catalog=products.filter(own);
@@ -271,18 +271,7 @@ export default function Seller({page}){
     <div className="space-y-3">
       {page.startsWith("produk/") ?
         <Link className="textlink min-h-11" to="/seller/produk"><ArrowLeft size={17}/>Produk {shop.name}</Link> :
-        <label className="shop-switch">
-          <Store size={18}/>Toko aktif
-          <select aria-label="Toko aktif" value={activeStoreId} onChange={e=>{
-            setActiveStore(e.target.value);
-            if(page==="pesanan") navigate("/seller/pesanan",{replace:true});
-          }}>
-            {stores.map(s=>{
-              const waiting=orders.filter(o=>o.storeId===s.id && o.status==="pending").length;
-              return <option key={s.id} value={s.id}>{s.name}{waiting?" ("+waiting+" baru)":""}</option>;
-            })}
-          </select>
-        </label>}
+        page!=="pesanan" && <Link className="textlink min-h-11" to={"/toko/"+shop.id}><Store size={18}/>Lihat etalase <ArrowRight size={16}/></Link>}
       <div className="row">
         <h1 className="page-title">{titles[page]}</h1>
         {dashboard && <div className="row">
@@ -315,12 +304,13 @@ export default function Seller({page}){
       </section>}
     </>}
     {page==="produk" && <>
-      <section className="panel divide-y divide-line">{catalog.map(p=>
+      {!catalog.length && <p>Belum ada produk. Pilih Tambah produk untuk mengisi etalasemu.</p>}
+      {!!catalog.length && <section className="panel divide-y divide-line">{catalog.map(p=>
         <div className="row py-4" key={p.id}>
           <ProductSummary product={p}/>
           <StatusBadge status={!p.stock?"out-of-stock":p.stock<=5?"low-stock":"available"}/>
           <Link className="action quiet" to={"/seller/produk/"+p.id+"/edit"}>Edit produk</Link>
-        </div>)}</section>
+        </div>)}</section>}
     </>}
     {page.startsWith("produk/") && (id && !product ? <Link className="textlink" to="/seller/produk">Kembali ke produk toko ini</Link> :
       <Editor key={activeStoreId+id} shop={shop} product={product}/>)}
