@@ -24,7 +24,7 @@ function Editor({shop,product}){
       price:Number(values.price),stock:Number(values.stock)});
     navigate("/seller/produk");
   }
-  return <form className="panel max-w-xl space-y-4" onSubmit={submit}
+  return <form className="panel grid gap-4 md:grid-cols-2 md:gap-6 lg:p-8" onSubmit={submit}
     onInput={e=>e.target.setCustomValidity("")}
     onInvalid={e=>{
       const field=e.target;
@@ -34,7 +34,7 @@ function Editor({shop,product}){
     }}>
     {Object.entries({name:"Nama produk",category:"Kategori",price:"Harga satuan (Rp)",stock:"Stok",description:"Deskripsi"}).map(([name,label])=>{
       const numeric=["price","stock"].includes(name);
-      return <label key={name} className="block font-bold">{label}
+      return <label key={name} className={name==="description" ? "col-span-full font-bold" : "min-w-0 font-bold"}>{label}
         <input name={name} className="field mt-2 font-normal" type={numeric?"number":"text"} inputMode={numeric?"numeric":undefined}
           min={name==="price"?1:0} max={numeric?999999999:undefined} maxLength={name==="description"?240:60}
           pattern={numeric?undefined:".*\\S.*"} required defaultValue={product?.[name] ?? (name==="category"?shop.categories[0]:"")}/>
@@ -43,7 +43,7 @@ function Editor({shop,product}){
         </span>}
       </label>;
     })}
-    <div className="row"><Link className="textlink" to="/seller/produk">Batal</Link>
+    <div className="row col-span-full md:justify-end md:gap-6 md:border-t md:border-line md:pt-5"><Link className="textlink" to="/seller/produk">Batal</Link>
       <button className="action">Simpan produk</button></div>
   </form>;
 }
@@ -256,7 +256,7 @@ export default function Seller({page}){
     produk:"Perbarui harga dan jumlah barang yang bisa dipesan pembeli.",
     transaksi:"Riwayat pembayaran dari pesanan online dan kasir, mulai dari yang terbaru."
   };
-  return <div className="space-y-6">
+  return <div className={page.startsWith("produk/") ? "mx-auto max-w-4xl space-y-6" : "space-y-6"}>
     <div className="space-y-3">
       {page.startsWith("produk/") ?
         <Link className="textlink min-h-11" to="/seller/produk"><ArrowLeft size={17}/>Produk {shop.name}</Link> :
